@@ -5,7 +5,7 @@
  * (see doc/model.md, Screen 3). Masses are detector-frame solar masses.
  *
  * Convention: t = 0 is the ISCO cut (labelled “merger” in the sim). The Newtonian
- * time-to-coalescence at that instant is τ_ISCO = timeInBand(f_ISCO, ℳ), so the
+ * time-to-coalescence at that instant is τ_ISCO = timeToCoalescence(f_ISCO, ℳ), so the
  * inspiral at time t ≤ 0 uses τ = τ_ISCO − t.
  */
 
@@ -64,18 +64,24 @@ function amplitude(tau: number, mcSolar: number, distanceMpc: number): number {
 }
 
 /**
- * Time spent above frequency f (time in band):
+ * Newtonian time to formal coalescence at frequency f:
  * τ(f) = (5/256) T_ℳ^{-5/3} (π f)^{-8/3}.
+ * @internal
  */
-export function timeInBand(fLow: number, mcSolar: number): number {
+export function timeToCoalescence(frequency: number, mcSolar: number): number {
   const tMc = chirpTime(mcSolar);
-  return (5 / 256) * tMc ** (-5 / 3) * (Math.PI * fLow) ** (-8 / 3);
+  return (5 / 256) * tMc ** (-5 / 3) * (Math.PI * frequency) ** (-8 / 3);
 }
 
 /** ISCO GW frequency f_ISCO = 1 / (6^{3/2} π T_M) with T_M = G M / c³. */
 export function iscoFrequency(totalMassSolar: number): number {
   const tM = T_SUN * totalMassSolar;
   return 1 / (6 ** 1.5 * Math.PI * tM);
+}
+
+/** Time from the lower cutoff until the model's inspiral ends at ISCO. */
+export function inspiralDuration(fLow: number, mcSolar: number, fIsco: number): number {
+  return fIsco > fLow ? timeToCoalescence(fLow, mcSolar) - timeToCoalescence(fIsco, mcSolar) : 0;
 }
 
 /** Ringdown frequency f_ring = 0.0844 / T_{M_f}. */
@@ -92,6 +98,7 @@ export type WaveformParams = {
 };
 
 export type Waveform = {
+  readonly sampleRate: number;
   readonly t: Float64Array;
   readonly h: Float64Array;
   /** Quadrature (90° phase-shifted) strain, A sin Φ: the × polarization of a face-on source. */
@@ -109,7 +116,7 @@ export function generateWaveform(params: WaveformParams): Waveform {
   const mc = chirpMass(m1, m2);
   const totalMass = m1 + m2;
   const fIsco = iscoFrequency(totalMass);
-  const tauIsco = timeInBand(fIsco, mc);
+  const tauIsco = timeToCoalescence(fIsco, mc);
   const includeRingdown = totalMass >= 5;
 
   const n = nearestInt((duration + 0.1) * sampleRate);
@@ -165,5 +172,5 @@ export function generateWaveform(params: WaveformParams): Waveform {
     prevPostMergerT = ti;
   }
 
-  return { t, h, hQuadrature: hq, f: fArr, mergerIndex };
+  return { sampleRate, t, h, hQuadrature: hq, f: fArr, mergerIndex };
 }

@@ -57,6 +57,42 @@ describe("NetworkModel", () => {
     model.dispose();
   });
 
+  it("refreshes readings and drops published values when editing a preset", () => {
+    const model = new NetworkModel();
+    model.sourceProperty.value = "GW170817";
+    const property = model.detectorEnabledProperties.K1;
+    const { tinyProperty } = property as unknown as { tinyProperty: { listeners: Set<unknown> } };
+    const listeners = [...tinyProperty.listeners].reverse();
+    tinyProperty.listeners.clear();
+    for (const listener of listeners) {
+      tinyProperty.listeners.add(listener);
+    }
+    property.value = true;
+    expect(model.sourceProperty.value).toBe("custom");
+    expect(model.publishedAreaProperty.value).toBeNull();
+    expect(model.readingsProperty.value.find((reading) => reading.id === "K1")?.snr).toBeGreaterThan(0);
+    model.dispose();
+  });
+
+  it("uses custom noisy readings when either noise control is used on a preset", () => {
+    const model = new NetworkModel();
+    model.sourceProperty.value = "GW170817";
+    expect(model.measurementNoiseProperty.value).toBe(false);
+    model.measurementNoiseProperty.value = true;
+    expect(model.sourceProperty.value).toBe("custom");
+    const firstNoise = model.readingsProperty.value;
+
+    model.sourceProperty.value = "GW170817";
+    const seed = model.noiseSeedProperty.value;
+    model.newNoise();
+    expect(model.sourceProperty.value).toBe("custom");
+    expect(model.measurementNoiseProperty.value).toBe(true);
+    expect(model.noiseSeedProperty.value).not.toBe(seed);
+    expect(model.publishedAreaProperty.value).toBeNull();
+    expect(model.readingsProperty.value).not.toEqual(firstNoise);
+    model.dispose();
+  });
+
   it("traces arrive later in the detector the wave reaches later", () => {
     const model = new NetworkModel();
     model.measurementNoiseProperty.value = false;

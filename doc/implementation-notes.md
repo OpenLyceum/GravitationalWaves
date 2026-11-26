@@ -14,7 +14,7 @@ Screens: `src/waves/`, `src/interferometer/`, `src/chirp/`
 
 ## Phase 1 notes
 
-- Waveform time origin: **t = 0 is the ISCO cut** (labelled merger). Newtonian τ at that instant is `timeInBand(f_ISCO, ℳ)`, so the inspiral at t ≤ 0 uses τ = τ_ISCO − t.
+- Waveform time origin: **t = 0 is the ISCO cut** (labelled merger). Newtonian τ at that instant is `timeToCoalescence(f_ISCO, ℳ)`, so the inspiral at t ≤ 0 uses τ = τ_ISCO − t.
 - `DC_OFFSET_PHASE = 0.05` rad — small fixed fringe offset for a linear DC readout.
 - Matched-filter `match` maximizes |∫| over Δt ∈ [−0.2, 0.2] s at 0.5 ms on a ~300-point log grid (keeps a full call under ~20 ms).
 - SPA optimal SNR for an optimally oriented GW150914-like binary against the toy ASD is ≈95; the Phase-1 brief’s [10, 60] band was too tight (see tests).

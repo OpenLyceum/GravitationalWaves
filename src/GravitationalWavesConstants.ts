@@ -210,8 +210,8 @@ export const STEP_DT = 1 / 60;
  */
 export const ORIENTATION_FACTOR = 0.4;
 
-/** Component mass range (M☉). */
-export const CHIRP_MASS_RANGE = new Range(1, 100);
+/** Component mass range (M☉), including the detector-frame GW190521 preset. */
+export const CHIRP_MASS_RANGE = new Range(1, 160);
 
 /** Default component masses (M☉) — GW150914-like. */
 export const CHIRP_M1_DEFAULT = 36;
@@ -227,7 +227,7 @@ export const CHIRP_DISTANCE_DEFAULT = 450;
 export const CHIRP_TEMPLATE_M1_DEFAULT = 20;
 export const CHIRP_TEMPLATE_M2_DEFAULT = 20;
 
-/** Waveform / whitening sample rate (Hz). */
+/** Base waveform / whitening sample rate (Hz), doubled as needed for higher frequencies. */
 export const CHIRP_SAMPLE_RATE = 2048;
 
 /** Low-frequency cutoff for time-in-band and SNR integrals (Hz). */
@@ -241,7 +241,7 @@ export const CHIRP_NOISE_SEED_DEFAULT = 1;
 
 /** SNR-scan template chirp-mass bounds (M☉). */
 export const CHIRP_SNR_SCAN_MIN_MC = 0.8;
-export const CHIRP_SNR_SCAN_MAX_MC = 90;
+export const CHIRP_SNR_SCAN_MAX_MC = 140;
 
 /** Log-spaced SNR-scan template count. */
 export const CHIRP_SNR_SCAN_TEMPLATES = 120;
@@ -250,8 +250,11 @@ export const CHIRP_SNR_SCAN_TEMPLATES = 120;
 export const CHIRP_SPECTROGRAM_F_MIN = 20;
 export const CHIRP_SPECTROGRAM_F_MAX = 500;
 
-/** Short-time FFT length for the spectrogram (samples). */
+/** Short-time FFT length at the base sample rate (samples). */
 export const CHIRP_SPECTROGRAM_FFT = 128;
+
+/** Display power within this many dB of the spectrogram's maximum. */
+export const CHIRP_SPECTROGRAM_DYNAMIC_RANGE_DB = 40;
 
 /** Hann-window hop as a fraction of the FFT length (87.5 % overlap ⇒ hop = 0.125). */
 export const CHIRP_SPECTROGRAM_HOP_FRACTION = 0.125;

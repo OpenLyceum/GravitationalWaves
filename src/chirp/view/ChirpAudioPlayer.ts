@@ -2,23 +2,26 @@
  * ChirpAudioPlayer.ts
  *
  * One-shot Web Audio playback of the model chirp (or event whitened strain),
- * pitched up one octave by declaring a 2× sample rate. Lazily uses tambo's
+ * played at twice its original rate, one octave higher. Lazily uses tambo's
  * AudioContext via SoundGenerator so the sim sound toggle is respected.
  */
 import type { Node } from "scenerystack/scenery";
 import { SoundGenerator, soundManager } from "scenerystack/tambo";
 import type { DetectorStrain } from "../../common/data/dataTypes.js";
-import { CHIRP_AUDIO_FADE_S, CHIRP_AUDIO_PITCH_FACTOR, CHIRP_SAMPLE_RATE } from "../../GravitationalWavesConstants.js";
+import { CHIRP_AUDIO_FADE_S, CHIRP_AUDIO_PITCH_FACTOR } from "../../GravitationalWavesConstants.js";
 import type { ChirpModel } from "../model/ChirpModel.js";
 
 export class ChirpAudioPlayer extends SoundGenerator {
   private readonly model: ChirpModel;
+  private readonly onSourceChange: () => void;
   private source: AudioBufferSourceNode | null = null;
   private gain: GainNode | null = null;
 
   public constructor(model: ChirpModel, associatedViewNode: Node) {
     super({ initialOutputLevel: 0.7, associatedViewNode });
     this.model = model;
+    this.onSourceChange = () => this.stop();
+    model.sourceProperty.lazyLink(this.onSourceChange);
     soundManager.addSoundGenerator(this);
   }
 
@@ -29,13 +32,16 @@ export class ChirpAudioPlayer extends SoundGenerator {
     }
     this.stop();
 
-    const samples = this.samplesForPlayback();
+    const { samples, sampleRate } = this.samplesForPlayback();
     if (samples.length < 2) {
       return;
     }
 
-    const pitchedRate = CHIRP_SAMPLE_RATE * CHIRP_AUDIO_PITCH_FACTOR;
-    const buffer = this.audioContext.createBuffer(1, samples.length, pitchedRate);
+    // Browser AudioBuffers cannot use the model's lowest sample rates. Create
+    // the buffer at the context rate and adjust playback to the data's rate.
+    const contextRate = this.audioContext.sampleRate;
+    const playbackRate = (sampleRate * CHIRP_AUDIO_PITCH_FACTOR) / contextRate;
+    const buffer = this.audioContext.createBuffer(1, samples.length, contextRate);
     const channel = buffer.getChannelData(0);
     let peak = 0;
     for (const sample of samples) {
@@ -46,16 +52,18 @@ export class ChirpAudioPlayer extends SoundGenerator {
       channel[i] = (samples[i] ?? 0) * norm;
     }
 
-    const fade = Math.min(CHIRP_AUDIO_FADE_S, buffer.duration / 4);
+    const duration = buffer.duration / playbackRate;
+    const fade = Math.min(CHIRP_AUDIO_FADE_S, duration / 4);
     const gain = this.audioContext.createGain();
     const now = this.audioContext.currentTime;
     gain.gain.setValueAtTime(0, now);
     gain.gain.linearRampToValueAtTime(1, now + fade);
-    gain.gain.setValueAtTime(1, now + Math.max(fade, buffer.duration - fade));
-    gain.gain.linearRampToValueAtTime(0, now + buffer.duration);
+    gain.gain.setValueAtTime(1, now + duration - fade);
+    gain.gain.linearRampToValueAtTime(0, now + duration);
 
     const source = this.audioContext.createBufferSource();
     source.buffer = buffer;
+    source.playbackRate.value = playbackRate;
     source.connect(gain);
     gain.connect(this.soundSourceDestination);
     source.onended = () => {
@@ -88,17 +96,21 @@ export class ChirpAudioPlayer extends SoundGenerator {
   }
 
   public override dispose(): void {
+    this.model.sourceProperty.unlink(this.onSourceChange);
     this.stop();
     soundManager.removeSoundGenerator(this);
     super.dispose();
   }
 
-  private samplesForPlayback(): Float64Array {
+  private samplesForPlayback(): { samples: Float64Array; sampleRate: number } {
     const event = this.model.loadedEventProperty.value;
-    if (this.model.sourceProperty.value !== "custom" && event) {
-      return decodeStrain(event.H1);
+    if (event?.id === this.model.sourceProperty.value) {
+      return { samples: decodeStrain(event.H1), sampleRate: event.H1.sampleRate };
     }
-    return this.model.whitenedSignalProperty.value;
+    return {
+      samples: this.model.whitenedSignalProperty.value,
+      sampleRate: this.model.waveformProperty.value.sampleRate,
+    };
   }
 }
 

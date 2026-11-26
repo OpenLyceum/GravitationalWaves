@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { chirpMass, generateWaveform, iscoFrequency, timeInBand } from "../src/common/model/Chirp.js";
+import { chirpMass, generateWaveform, iscoFrequency, timeToCoalescence } from "../src/common/model/Chirp.js";
 
 it("chirpMass for equal 30 M☉ binaries", () => {
   expect(chirpMass(30, 30)).toBeCloseTo(26.12, 2);
@@ -16,15 +16,15 @@ it("gw frequency increases as the waveform approaches merger", () => {
   expect(w.f[late] ?? 0).toBeGreaterThan(w.f[early] ?? 0);
 });
 
-it("timeInBand(20 Hz) for 1.219 M☉ chirp mass is 150–200 s", () => {
-  const tau = timeInBand(20, 1.219);
+it("Newtonian time to coalescence from 20 Hz for a 1.219 M☉ chirp mass is 150–200 s", () => {
+  const tau = timeToCoalescence(20, 1.219);
   expect(tau).toBeGreaterThan(150);
   expect(tau).toBeLessThan(200);
 });
 
 it("strain envelope at f≈100 Hz for 30+30 at 400 Mpc is in [5e-22, 3e-21]", () => {
   const mc = chirpMass(30, 30);
-  const tau = timeInBand(100, mc);
+  const tau = timeToCoalescence(100, mc);
   const w = generateWaveform({
     m1: 30,
     m2: 30,

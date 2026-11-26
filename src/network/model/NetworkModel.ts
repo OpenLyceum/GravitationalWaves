@@ -180,17 +180,18 @@ export class NetworkModel implements TModel {
     this.sourceProperty.lazyLink(onSource);
 
     // Any edit of the source or the network while a preset is shown returns to "custom".
-    const onUserEdit = () => this.markCustom();
-    const editable = [
-      this.sourcePositionProperty,
-      this.networkSnrProperty,
-      ...DETECTOR_IDS.map((id) => this.detectorEnabledProperties[id]),
-    ];
-    for (const property of editable) {
-      property.lazyLink(onUserEdit);
-    }
-
-    const recompute = () => this.recompute();
+    const onUserEdit = () => {
+      if (this.applyingSource) {
+        return;
+      }
+      // The source listener recomputes after the switch to Custom. When already
+      // in Custom, recompute directly so a single edit always refreshes the data.
+      if (this.sourceProperty.value === "custom") {
+        this.recompute();
+      } else {
+        this.sourceProperty.value = "custom";
+      }
+    };
     const inputs = [
       this.sourcePositionProperty,
       this.networkSnrProperty,
@@ -199,7 +200,7 @@ export class NetworkModel implements TModel {
       ...DETECTOR_IDS.map((id) => this.detectorEnabledProperties[id]),
     ];
     for (const property of inputs) {
-      property.lazyLink(recompute);
+      property.lazyLink(onUserEdit);
     }
 
     const updatePlayhead = (time: number) => {
@@ -211,11 +212,8 @@ export class NetworkModel implements TModel {
 
     this.unlinkAll = () => {
       this.sourceProperty.unlink(onSource);
-      for (const property of editable) {
-        property.unlink(onUserEdit);
-      }
       for (const property of inputs) {
-        property.unlink(recompute);
+        property.unlink(onUserEdit);
       }
       this.timer.timeProperty.unlink(updatePlayhead);
     };
@@ -235,6 +233,9 @@ export class NetworkModel implements TModel {
   }
 
   public newNoise(): void {
+    this.applyingSource = true;
+    this.measurementNoiseProperty.value = true;
+    this.applyingSource = false;
     this.noiseSeedProperty.value = (this.noiseSeedProperty.value + 1) >>> 0;
   }
 
@@ -289,14 +290,6 @@ export class NetworkModel implements TModel {
     this.timer.dispose();
   }
 
-  private markCustom(): void {
-    if (!this.applyingSource && this.sourceProperty.value !== "custom") {
-      this.applyingSource = true;
-      this.sourceProperty.value = "custom";
-      this.applyingSource = false;
-    }
-  }
-
   private applySource(id: NetworkSourceId): void {
     if (this.applyingSource) {
       return;
@@ -304,6 +297,9 @@ export class NetworkModel implements TModel {
     const preset = this.presets.find((candidate) => candidate.id === id);
     if (preset) {
       this.applyingSource = true;
+      // A preset shows the measured values. Editing either noise control is
+      // an explicit return to a simulated measurement for this configuration.
+      this.measurementNoiseProperty.value = false;
       for (const detector of DETECTOR_IDS) {
         this.detectorEnabledProperties[detector].value = preset.detectors.includes(detector);
       }

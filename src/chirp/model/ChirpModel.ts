@@ -11,9 +11,9 @@ import { catalogEvents, detectorFrameMasses, loadEvent } from "../../common/data
 import {
   chirpMass,
   generateWaveform,
+  inspiralDuration,
   iscoFrequency,
   ringdownFrequency,
-  timeInBand,
   type Waveform,
 } from "../../common/model/Chirp.js";
 import { match, optimalSnr, type SnrScanResult, snrScan } from "../../common/model/MatchedFilter.js";
@@ -44,6 +44,7 @@ import {
 export type ChirpSourceId = "custom" | string;
 
 const EMPTY_WAVEFORM: Waveform = {
+  sampleRate: CHIRP_SAMPLE_RATE,
   t: new Float64Array(0),
   h: new Float64Array(0),
   hQuadrature: new Float64Array(0),
@@ -160,7 +161,7 @@ export class ChirpModel implements TModel {
     // Enforce m2 ≤ m1 (signal and template). Lowering m1 below m2 pulls m2 down; raising m2 above
     // m1 pushes m1 up. Each listener only writes the *other* Property, so there is no reentrant set.
     const onM1 = (m1: number) => {
-      if (this.syncingMasses) {
+      if (this.applyingSource || this.syncingMasses) {
         return;
       }
       this.syncingMasses = true;
@@ -168,10 +169,10 @@ export class ChirpModel implements TModel {
         this.m2Property.value = m1;
       }
       this.syncingMasses = false;
-      this.markCustomIfUserEdit();
+      this.finishSignalEdit();
     };
     const onM2 = (m2: number) => {
-      if (this.syncingMasses) {
+      if (this.applyingSource || this.syncingMasses) {
         return;
       }
       this.syncingMasses = true;
@@ -179,10 +180,10 @@ export class ChirpModel implements TModel {
         this.m1Property.value = m2;
       }
       this.syncingMasses = false;
-      this.markCustomIfUserEdit();
+      this.finishSignalEdit();
     };
     const onTemplateM1 = (m1: number) => {
-      if (this.syncingMasses) {
+      if (this.applyingSource || this.syncingMasses) {
         return;
       }
       this.syncingMasses = true;
@@ -190,9 +191,10 @@ export class ChirpModel implements TModel {
         this.templateM2Property.value = m1;
       }
       this.syncingMasses = false;
+      this.recompute();
     };
     const onTemplateM2 = (m2: number) => {
-      if (this.syncingMasses) {
+      if (this.applyingSource || this.syncingMasses) {
         return;
       }
       this.syncingMasses = true;
@@ -200,8 +202,9 @@ export class ChirpModel implements TModel {
         this.templateM1Property.value = m2;
       }
       this.syncingMasses = false;
+      this.recompute();
     };
-    const onDistance = () => this.markCustomIfUserEdit();
+    const onDistance = () => this.finishSignalEdit();
     this.m1Property.lazyLink(onM1);
     this.m2Property.lazyLink(onM2);
     this.templateM1Property.lazyLink(onTemplateM1);
@@ -219,21 +222,14 @@ export class ChirpModel implements TModel {
     this.sourceProperty.lazyLink(onSource);
     this.unlinkSource = () => this.sourceProperty.unlink(onSource);
 
-    const recompute = () => this.recompute();
-    this.m1Property.link(recompute);
-    this.m2Property.link(recompute);
-    this.distanceProperty.link(recompute);
-    this.templateM1Property.link(recompute);
-    this.templateM2Property.link(recompute);
-    this.noiseSeedProperty.link(recompute);
-    this.unlinkRecompute = () => {
-      this.m1Property.unlink(recompute);
-      this.m2Property.unlink(recompute);
-      this.distanceProperty.unlink(recompute);
-      this.templateM1Property.unlink(recompute);
-      this.templateM2Property.unlink(recompute);
-      this.noiseSeedProperty.unlink(recompute);
+    const onNoise = () => {
+      if (!this.applyingSource) {
+        this.recompute();
+      }
     };
+    this.noiseSeedProperty.lazyLink(onNoise);
+    this.unlinkRecompute = () => this.noiseSeedProperty.unlink(onNoise);
+    this.recompute();
 
     const updatePlayhead = () => this.updatePlayhead();
     this.timer.timeProperty.link(updatePlayhead);
@@ -319,6 +315,7 @@ export class ChirpModel implements TModel {
   }
 
   public dispose(): void {
+    this.loadGeneration += 1;
     this.unlinkMassGuards();
     this.unlinkSource();
     this.unlinkRecompute();
@@ -362,46 +359,55 @@ export class ChirpModel implements TModel {
     const distance = this.distanceProperty.value;
     const mc = chirpMass(m1, m2);
     const total = m1 + m2;
-    const tauBand = timeInBand(CHIRP_F_LOW, mc);
-    const duration = Math.min(tauBand, CHIRP_MAX_DURATION_S);
     const fIsco = iscoFrequency(total);
     const fRing = total >= 5 ? ringdownFrequency(0.95 * total) : fIsco;
+    const tauBand = inspiralDuration(CHIRP_F_LOW, mc, fIsco);
+    const duration = Math.min(tauBand, CHIRP_MAX_DURATION_S);
+
+    const tM1 = this.templateM1Property.value;
+    const tM2 = this.templateM2Property.value;
+    const tMc = chirpMass(tM1, tM2);
+    const tTotal = tM1 + tM2;
+    const tFIsco = iscoFrequency(tTotal);
+    const tFRing = tTotal >= 5 ? ringdownFrequency(0.95 * tTotal) : tFIsco;
+    const tDuration = Math.min(inspiralDuration(CHIRP_F_LOW, tMc, tFIsco), CHIRP_MAX_DURATION_S);
+    // Signal and template share a time grid. Keep both instantaneous frequencies
+    // below Nyquist, including the ringdown of the lightest black-hole binaries.
+    const highestFrequency = Math.max(fIsco, fRing, tFIsco, tFRing);
+    let sampleRate = CHIRP_SAMPLE_RATE;
+    while (sampleRate / 2 <= highestFrequency) {
+      sampleRate *= 2;
+    }
 
     const raw = generateWaveform({
       m1,
       m2,
       distanceMpc: distance,
-      sampleRate: CHIRP_SAMPLE_RATE,
+      sampleRate,
       duration,
     });
     const hOriented = this.applyOrientation(raw.h);
     const waveform: Waveform = { ...raw, h: hOriented, hQuadrature: this.applyOrientation(raw.hQuadrature) };
 
-    const whitened = whitenedSignal(waveform.h, waveform.f, chirpToyAsd, CHIRP_SAMPLE_RATE, fRing);
+    const whitened = whitenedSignal(waveform.h, waveform.f, chirpToyAsd, sampleRate, fRing);
     const noise = whiteNoise(whitened.length, this.noiseSeedProperty.value >>> 0);
     const data = new Float64Array(whitened.length);
     for (let i = 0; i < whitened.length; i++) {
       data[i] = (whitened[i] ?? 0) + (noise[i] ?? 0);
     }
 
-    const tM1 = this.templateM1Property.value;
-    const tM2 = Math.min(this.templateM2Property.value, tM1);
-    const tMc = chirpMass(tM1, tM2);
-    const tTotal = tM1 + tM2;
-    const tDuration = Math.min(timeInBand(CHIRP_F_LOW, tMc), CHIRP_MAX_DURATION_S);
     const tRaw = generateWaveform({
       m1: tM1,
       m2: tM2,
       distanceMpc: distance,
-      sampleRate: CHIRP_SAMPLE_RATE,
+      sampleRate,
       duration: tDuration,
     });
     const tOriented = this.applyOrientation(tRaw.h);
-    const tFRing = tTotal >= 5 ? ringdownFrequency(0.95 * tTotal) : iscoFrequency(tTotal);
-    const templateWhitened = whitenedSignal(tOriented, tRaw.f, chirpToyAsd, CHIRP_SAMPLE_RATE, tFRing);
+    const templateWhitened = whitenedSignal(tOriented, tRaw.f, chirpToyAsd, sampleRate, tFRing);
 
     const rhoOpt = ORIENTATION_FACTOR * optimalSnr(mc, total, distance, chirpToyAsd, CHIRP_F_LOW);
-    const matchValue = match(mc, tMc, fIsco, iscoFrequency(tTotal), chirpToyAsd, CHIRP_F_LOW);
+    const matchValue = match(mc, tMc, fIsco, tFIsco, chirpToyAsd, CHIRP_F_LOW);
     const recovered = rhoOpt * matchValue;
 
     this.chirpMassProperty.value = mc;
@@ -418,18 +424,21 @@ export class ChirpModel implements TModel {
     this.templateWhitenedProperty.value = templateWhitened;
   }
 
-  private markCustomIfUserEdit(): void {
+  private finishSignalEdit(): void {
     if (this.applyingSource) {
       return;
     }
+    this.snrScanProperty.value = EMPTY_SCAN;
     if (this.sourceProperty.value !== "custom") {
       this.sourceProperty.value = "custom";
-      this.loadedEventProperty.value = null;
-      this.catalogNetworkSnrProperty.value = null;
     }
+    this.recompute();
   }
 
   private applySource(id: ChirpSourceId): void {
+    if (this.applyingSource) {
+      return;
+    }
     if (id === "custom") {
       this.loadGeneration += 1;
       this.eventLoadingProperty.value = false;
@@ -441,19 +450,19 @@ export class ChirpModel implements TModel {
     if (!event) {
       return;
     }
-    this.applyingSource = true;
-    const masses = detectorFrameMasses(event);
-    this.m1Property.value = Math.min(CHIRP_MASS_RANGE.max, Math.max(CHIRP_MASS_RANGE.min, masses.m1));
-    this.m2Property.value = Math.min(this.m1Property.value, Math.max(CHIRP_MASS_RANGE.min, masses.m2));
-    this.distanceProperty.value = Math.min(
-      CHIRP_DISTANCE_RANGE.max,
-      Math.max(CHIRP_DISTANCE_RANGE.min, event.distanceMpc),
-    );
-    this.catalogNetworkSnrProperty.value = event.networkSnr;
-    this.applyingSource = false;
-
     const generation = ++this.loadGeneration;
     this.eventLoadingProperty.value = true;
+    this.loadedEventProperty.value = null;
+    this.snrScanProperty.value = EMPTY_SCAN;
+    this.applyingSource = true;
+    const masses = detectorFrameMasses(event);
+    this.m1Property.value = masses.m1;
+    this.m2Property.value = masses.m2;
+    this.distanceProperty.value = event.distanceMpc;
+    this.catalogNetworkSnrProperty.value = event.networkSnr;
+    this.applyingSource = false;
+    this.recompute();
+
     loadEvent(id).then(
       (loaded) => {
         if (generation !== this.loadGeneration || this.sourceProperty.value !== id) {

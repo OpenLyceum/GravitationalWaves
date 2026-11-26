@@ -176,12 +176,15 @@ multiplies every amplitude (and hence the SNR) by the root-mean-square
 sky-and-orientation factor \(\langle F\rangle = 2/5\), so a preset at its catalog
 distance gives an SNR of the same order as the real detection rather than the
 best case. The toy noise curve is more sensitive than LIGO was in 2015, so model
-SNRs still run somewhat high; the sim says so next to the catalog SNR. The time the signal spends
-above a frequency \(f\) (time in band, quoted for \(f = 20\) Hz) is
+SNRs still run somewhat high; the sim says so next to the catalog SNR. The Newtonian
+time to formal coalescence from frequency \(f\) is
 
 \[
 \tau(f) = \frac{5}{256}\,T_\mathcal{M}^{-5/3}\,(\pi f)^{-8/3}.
 \]
+
+The reported inspiral time in band is \(\tau(20\,\mathrm{Hz}) - \tau(f_\text{ISCO})\)
+when ISCO lies above the cutoff, and zero otherwise.
 
 ### Merger and ringdown (phenomenological)
 
@@ -205,8 +208,8 @@ the remnant).
 ### Whitened detector output
 
 Detector data are shown *whitened*: each frequency is divided by the noise ASD, so the
-noise becomes white with unit variance per sample. At sample rate \(f_s\) (2048 Hz in
-the sim) the whitened signal is approximately
+noise becomes white with unit variance per sample. At sample rate \(f_s\), the whitened
+signal is approximately
 
 \[
 w(t) = h(t)\,\frac{\sqrt{2/f_s}}{h_n\!\bigl(f(t)\bigr)}
@@ -215,6 +218,8 @@ w(t) = h(t)\,\frac{\sqrt{2/f_s}}{h_n\!\bigl(f(t)\bigr)}
 (slowly varying frequency), and the displayed data are \(d_i = w(t_i) + n_i\) with
 \(n_i \sim \mathcal N(0,1)\) from a seeded generator. With this normalization
 \(\sum_i w_i^2 \approx \rho_\text{opt}^2\).
+The synthetic signal and template share a sample rate, starting at 2048 Hz and doubling
+as needed to put their highest waveform frequencies below Nyquist.
 
 ### Optimal SNR
 
@@ -254,20 +259,21 @@ cannot match a lighter signal by ignoring its late inspiral. Templates are equal
 the scan. The *recovered SNR*
 is \(\rho = \rho_\text{opt}\times\text{match}\). A best-fit button scans a grid of
 template chirp masses and shows the SNR-vs-\(\mathcal M'\) curve: the peak lands on the
-true chirp mass. At leading order only \(\mathcal M\) is measurable from the phase;
+true chirp mass. Editing the signal masses or distance clears the previous scan.
+At leading order only \(\mathcal M\) is measurable from the phase;
 individual masses are not, which the sim states.
 
 ### Audio
 
 The chirp is played back as sound. Signal frequencies are already audible (tens to
-hundreds of Hz); playback is at real speed with frequencies multiplied by 2 (one octave
-up) so small speakers can reproduce them. Real-event playback uses the whitened,
+hundreds of Hz). Playback runs at twice the original rate, raising the frequencies by
+one octave for small speakers. Real-event playback uses the whitened,
 band-passed strain.
 
 | Quantity | Symbol | Units | Range |
 |---|---|---|---|
-| Mass 1 | \(m_1\) | \(M_\odot\) | 1 – 100 |
-| Mass 2 | \(m_2\) | \(M_\odot\) | 1 – 100 (\(\le m_1\)) |
+| Mass 1 | \(m_1\) | \(M_\odot\) | 1 – 160 |
+| Mass 2 | \(m_2\) | \(M_\odot\) | 1 – 160 (\(\le m_1\)) |
 | Distance | \(D\) | Mpc | 10 – 5000 (log) |
 | Template masses | \(m_1', m_2'\) | \(M_\odot\) | same as above |
 

@@ -80,4 +80,5 @@ Physics and data provenance: [`doc/model.md`](doc/model.md). Architecture: [`doc
 
 ## Compliance carve-outs
 
-None yet.
+- `biome.json` — the data-pipeline scripts extend the shared scripts override to allow non-null assertions on bounded array accesses and evolving types in their data builders.
+- `scripts` — Biome alphabetizes the package scripts, including the simulation-specific `build-data` command.

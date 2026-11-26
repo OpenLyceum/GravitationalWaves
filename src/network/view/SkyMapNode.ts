@@ -220,6 +220,16 @@ export class SkyMapNode extends Node {
 
     this.ringLayer = new Node({ pickable: false });
     this.detectorLayer = new Node({ pickable: false });
+    const detectorFlashes = DETECTOR_IDS.map((id) => {
+      const site = DETECTOR_SITES[id];
+      const flash = new Path(Shape.circle(0, 0, 12), {
+        fill: GravitationalWavesColors.networkFlashColorProperty,
+        center: MAP_TRANSFORM.modelToViewXY(site.longitudeDeg, site.latitudeDeg),
+        visible: false,
+      });
+      return { id, flash };
+    });
+    const flashLayer = new Node({ pickable: false, children: detectorFlashes.map(({ flash }) => flash) });
 
     this.peakMarker = new Path(new Shape().moveTo(-5, 0).lineTo(5, 0).moveTo(0, -5).lineTo(0, 5), {
       stroke: GravitationalWavesColors.networkPeakColorProperty,
@@ -330,6 +340,7 @@ export class SkyMapNode extends Node {
       gridLayer,
       coastLayer,
       this.ringLayer,
+      flashLayer,
       this.detectorLayer,
       this.peakMarker,
       this.star,
@@ -338,28 +349,39 @@ export class SkyMapNode extends Node {
       border,
     ];
 
-    const multilink = Multilink.multilinkAny(
+    const heatLink = Multilink.multilink(
       [
         model.skyMapProperty,
-        model.pairsProperty,
-        model.readingsProperty,
-        model.sourcePositionProperty,
-        model.showRingsProperty,
-        model.showTruthProperty,
-        model.truthKnownProperty,
-        model.playheadProperty,
-        model.detectorEnabledProperties.H1,
-        model.detectorEnabledProperties.L1,
-        model.detectorEnabledProperties.V1,
-        model.detectorEnabledProperties.K1,
         GravitationalWavesColors.networkHeatColorProperty,
         GravitationalWavesColors.networkHeat90ColorProperty,
+      ],
+      () => this.paintHeat(model),
+    );
+    const ringLink = Multilink.multilink(
+      [model.pairsProperty, model.showRingsProperty, strings.ringLabelStringProperty],
+      () => this.rebuildRings(model, strings),
+    );
+    const detectorLink = Multilink.multilinkAny(
+      DETECTOR_IDS.map((id) => model.detectorEnabledProperties[id]),
+      () => this.rebuildDetectors(model),
+    );
+    const noteLink = Multilink.multilink(
+      [
+        model.skyMapProperty,
+        model.readingsProperty,
         strings.oneDetectorNoteStringProperty,
         strings.noDetectorNoteStringProperty,
-        strings.ringLabelStringProperty,
       ],
-      () => this.redraw(model, strings),
+      () => this.updateNotes(model, strings),
     );
+    const flashLink = Multilink.multilink([model.readingsProperty, model.playheadProperty], (readings, playhead) => {
+      const flashWindow = NETWORK_ARRIVAL_FLASH_FRACTION * (NETWORK_TRACE_END_S - NETWORK_TRACE_START_S);
+      for (const { id, flash } of detectorFlashes) {
+        const reading = readings.find((candidate) => candidate.id === id);
+        flash.visible =
+          reading !== undefined && playhead >= reading.arrival && playhead < reading.arrival + flashWindow;
+      }
+    });
 
     const starLink = Multilink.multilink(
       [model.sourcePositionProperty, model.truthKnownProperty, model.showTruthProperty],
@@ -370,7 +392,11 @@ export class SkyMapNode extends Node {
     );
 
     this.disposeNode = () => {
-      multilink.dispose();
+      heatLink.dispose();
+      ringLink.dispose();
+      detectorLink.dispose();
+      noteLink.dispose();
+      flashLink.dispose();
       starLink.dispose();
       positionDescriptionProperty.dispose();
       this.skyBoundsProperty.dispose();
@@ -394,24 +420,20 @@ export class SkyMapNode extends Node {
     super.dispose();
   }
 
-  private redraw(model: NetworkModel, strings: ReturnType<StringManager["getNetworkStrings"]>): void {
-    const enabled = model.enabledDetectors();
-    this.paintHeat(model);
-    this.rebuildRings(model, strings);
-    this.rebuildDetectors(model);
-
+  private updateNotes(model: NetworkModel, strings: ReturnType<StringManager["getNetworkStrings"]>): void {
+    const detectorCount = model.readingsProperty.value.length;
     const map = model.skyMapProperty.value;
-    if (enabled.length >= 3 && map.density.length > 0) {
+    if (detectorCount >= 3 && map.density.length > 0) {
       this.peakMarker.center = MAP_TRANSFORM.modelToViewXY(map.peakLon / DEG, map.peakLat / DEG);
       this.peakMarker.visible = true;
     } else {
       this.peakMarker.visible = false;
     }
 
-    if (enabled.length === 0) {
+    if (detectorCount === 0) {
       this.noteText.string = strings.noDetectorNoteStringProperty.value;
       this.noteText.visible = true;
-    } else if (enabled.length === 1) {
+    } else if (detectorCount === 1) {
       this.noteText.string = strings.oneDetectorNoteStringProperty.value;
       this.noteText.visible = true;
     } else {
@@ -452,7 +474,9 @@ export class SkyMapNode extends Node {
   }
 
   private rebuildRings(model: NetworkModel, strings: ReturnType<StringManager["getNetworkStrings"]>): void {
-    this.ringLayer.removeAllChildren();
+    for (const child of this.ringLayer.children.slice()) {
+      child.disposeSubtree();
+    }
     if (!model.showRingsProperty.value) {
       return;
     }
@@ -499,30 +523,15 @@ export class SkyMapNode extends Node {
   }
 
   private rebuildDetectors(model: NetworkModel): void {
-    this.detectorLayer.removeAllChildren();
-    const readings = model.readingsProperty.value;
-    const playhead = model.playheadProperty.value;
-    const span = NETWORK_TRACE_END_S - NETWORK_TRACE_START_S;
-    const flashWindow = NETWORK_ARRIVAL_FLASH_FRACTION * span;
+    for (const child of this.detectorLayer.children.slice()) {
+      child.disposeSubtree();
+    }
 
     for (const id of DETECTOR_IDS) {
       const site = DETECTOR_SITES[id];
       const center = MAP_TRANSFORM.modelToViewXY(site.longitudeDeg, site.latitudeDeg);
       const enabled = model.detectorEnabledProperties[id].value;
       const color = enabled ? detectorColorProperty(id) : GravitationalWavesColors.networkDetectorOffColorProperty;
-      const reading = readings.find((r) => r.id === id);
-      const flashing =
-        enabled && reading !== undefined && playhead >= reading.arrival && playhead < reading.arrival + flashWindow;
-
-      if (flashing) {
-        this.detectorLayer.addChild(
-          new Path(Shape.circle(0, 0, 12), {
-            fill: GravitationalWavesColors.networkFlashColorProperty,
-            center,
-          }),
-        );
-      }
-
       this.drawArm(center, site.xArmAzimuthDeg, color);
       this.drawArm(center, site.yArmAzimuthDeg, color);
 

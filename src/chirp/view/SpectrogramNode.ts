@@ -11,6 +11,7 @@ import { SMALL_FONT } from "../../common/view/GravitationalWavesFonts.js";
 import GravitationalWavesColors from "../../GravitationalWavesColors.js";
 import {
   CHIRP_SAMPLE_RATE,
+  CHIRP_SPECTROGRAM_DYNAMIC_RANGE_DB,
   CHIRP_SPECTROGRAM_F_MAX,
   CHIRP_SPECTROGRAM_F_MIN,
   CHIRP_SPECTROGRAM_FFT,
@@ -175,17 +176,18 @@ export class SpectrogramNode extends Node {
     const multilink = Multilink.multilink(
       [
         model.dataProperty,
-        model.waveformProperty,
         model.showFrequencyTrackProperty,
-        model.playheadProperty,
         GravitationalWavesColors.spectrogramLowColorProperty,
         GravitationalWavesColors.spectrogramMidColorProperty,
         GravitationalWavesColors.spectrogramHighColorProperty,
       ],
       () => this.redraw(model),
     );
+    const onPlayhead = (time: number) => this.updatePlayhead(time);
+    model.playheadProperty.lazyLink(onPlayhead);
     this.disposeNode = () => {
       multilink.dispose();
+      model.playheadProperty.unlink(onPlayhead);
       const children = this.children.slice();
       for (const child of children) {
         if (!child.isDisposed) {
@@ -243,8 +245,8 @@ export class SpectrogramNode extends Node {
       return;
     }
 
-    const spec = computeSpectrogram(model.dataProperty.value, CHIRP_SAMPLE_RATE, {
-      fftSize: CHIRP_SPECTROGRAM_FFT,
+    const spec = computeSpectrogram(model.dataProperty.value, waveform.sampleRate, {
+      fftSize: (CHIRP_SPECTROGRAM_FFT * waveform.sampleRate) / CHIRP_SAMPLE_RATE,
       hopFraction: CHIRP_SPECTROGRAM_HOP_FRACTION,
       fMin: CHIRP_SPECTROGRAM_F_MIN,
       fMax: CHIRP_SPECTROGRAM_F_MAX,
@@ -273,7 +275,7 @@ export class SpectrogramNode extends Node {
     for (const p of spec.power) {
       maxP = Math.max(maxP, p);
     }
-    const logMax = Math.log10(maxP + 1e-30);
+    const logMax = Math.log10(maxP);
     const logFMin = Math.log(spec.fMin);
     const logFMax = Math.log(spec.fMax);
     const nFreq = Math.max(1, spec.nFreq);
@@ -288,21 +290,27 @@ export class SpectrogramNode extends Node {
       const frac = Math.max(0, Math.min(1, fIndex - fi0));
 
       for (let x = 0; x < w; x++) {
-        const tFrac = (x + 0.5) / w;
-        const tIndex = spec.nTime <= 1 ? 0 : tFrac * (spec.nTime - 1);
-        const ti0 = Math.max(0, Math.min(spec.nTime - 1, Math.floor(tIndex)));
-        const ti1 = Math.max(0, Math.min(spec.nTime - 1, ti0 + 1));
-        const tFrac2 = Math.max(0, Math.min(1, tIndex - ti0));
-
-        const p00 = spec.power[ti0 * nFreq + fi0] ?? 0;
-        const p01 = spec.power[ti0 * nFreq + fi1] ?? 0;
-        const p10 = spec.power[ti1 * nFreq + fi0] ?? 0;
-        const p11 = spec.power[ti1 * nFreq + fi1] ?? 0;
-        const p0 = p00 + (p01 - p00) * frac;
-        const p1 = p10 + (p11 - p10) * frac;
-        const p = p0 + (p1 - p0) * tFrac2;
-
-        const level = logMax > -30 ? Math.max(0, Math.log10(p + 1e-30) / logMax) : 0;
+        const time = this.tMin + ((x + 0.5) / w) * (this.tMax - this.tMin);
+        const tIndex = (time - spec.t0) / spec.dt;
+        let level = 0;
+        // Respect the FFT window centers. Uncovered ends of the waveform stay
+        // at the low color instead of stretching the first and last pixels.
+        if (spec.nTime > 0 && tIndex >= -0.5 && tIndex <= spec.nTime - 0.5) {
+          const ti0 = Math.max(0, Math.min(spec.nTime - 1, Math.floor(tIndex)));
+          const ti1 = Math.min(spec.nTime - 1, ti0 + 1);
+          const tFrac = Math.max(0, tIndex - ti0);
+          const p00 = spec.power[ti0 * nFreq + fi0] ?? 0;
+          const p01 = spec.power[ti0 * nFreq + fi1] ?? 0;
+          const p10 = spec.power[ti1 * nFreq + fi0] ?? 0;
+          const p11 = spec.power[ti1 * nFreq + fi1] ?? 0;
+          const p0 = p00 + (p01 - p00) * frac;
+          const p1 = p10 + (p11 - p10) * frac;
+          const p = p0 + (p1 - p0) * tFrac;
+          if (p > 0) {
+            const relativeDb = 10 * (Math.log10(p) - logMax);
+            level = 1 + relativeDb / CHIRP_SPECTROGRAM_DYNAMIC_RANGE_DB;
+          }
+        }
         const c = mapColor(level, low, mid, high);
         const idx = (y * w + x) * 4;
         img.data[idx] = c.r;
@@ -315,7 +323,9 @@ export class SpectrogramNode extends Node {
   }
 
   private rebuildTicks(): void {
-    this.tickLabels.removeAllChildren();
+    for (const child of this.tickLabels.children.slice()) {
+      child.dispose();
+    }
     const logMin = Math.log(CHIRP_SPECTROGRAM_F_MIN);
     const logMax = Math.log(CHIRP_SPECTROGRAM_F_MAX);
 

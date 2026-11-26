@@ -3,11 +3,13 @@
  */
 import { describe, expect, it } from "vitest";
 import { ChirpModel } from "../src/chirp/model/ChirpModel.js";
+import { loadEvent } from "../src/common/data/eventLibrary.js";
 import { chirpMass } from "../src/common/model/Chirp.js";
 import { optimalSnr } from "../src/common/model/MatchedFilter.js";
 import { totalAsd } from "../src/common/model/NoiseModel.js";
 import {
   CHIRP_DISTANCE_DEFAULT,
+  CHIRP_F_LOW,
   CHIRP_M1_DEFAULT,
   CHIRP_M2_DEFAULT,
   ORIENTATION_FACTOR,
@@ -56,6 +58,69 @@ describe("ChirpModel", () => {
     model.m1Property.value = 40;
     expect(model.sourceProperty.value).toBe("custom");
     expect(model.loadedEventProperty.value).toBeNull();
+    model.dispose();
+  });
+
+  it("uses both full detector-frame masses for GW190521", () => {
+    const model = new ChirpModel();
+    model.sourceProperty.value = "GW190521";
+    expect(model.m1Property.value).toBeCloseTo(153.504, 6);
+    expect(model.m2Property.value).toBeCloseTo(89.232, 6);
+    expect(model.fIscoProperty.value).toBeLessThan(CHIRP_F_LOW);
+    expect(model.timeInBandProperty.value).toBe(0);
+    model.dispose();
+  });
+
+  it("starts a short in-band inspiral at the low-frequency cutoff", () => {
+    const model = new ChirpModel();
+    model.m2Property.value = 100;
+    expect(model.m1Property.value).toBe(100);
+    expect(model.timeInBandProperty.value).toBeCloseTo(0.028643, 5);
+    expect(model.waveformProperty.value.f[0]).toBeCloseTo(CHIRP_F_LOW, 6);
+    model.dispose();
+  });
+
+  it("samples the lightest allowed signal and template above their inspiral frequencies", () => {
+    const model = new ChirpModel();
+    model.templateM1Property.value = 1;
+    const rateWithLightTemplate = model.waveformProperty.value.sampleRate;
+    expect(rateWithLightTemplate / 2).toBeGreaterThan(2198);
+    model.m1Property.value = 1;
+    const waveform = model.waveformProperty.value;
+    expect(waveform.sampleRate).toBe(rateWithLightTemplate);
+    expect(waveform.sampleRate / 2).toBeGreaterThan(model.fIscoProperty.value);
+    expect(1 / (waveform.t[1]! - waveform.t[0]!)).toBeCloseTo(waveform.sampleRate, 5);
+    model.dispose();
+  });
+
+  it("clears a scan when the signal inputs change", () => {
+    const model = new ChirpModel();
+    model.scanTemplates();
+    const peak = Math.max(...model.snrScanProperty.value.snr);
+    expect(peak).toBeGreaterThan(0);
+    model.distanceProperty.value *= 2;
+    expect(model.snrScanProperty.value.snr).toHaveLength(0);
+    model.scanTemplates();
+    expect(Math.max(...model.snrScanProperty.value.snr)).toBeCloseTo(peak / 2, 6);
+    model.m1Property.value += 1;
+    expect(model.snrScanProperty.value.snr).toHaveLength(0);
+    model.dispose();
+  });
+
+  it("clears previous strain immediately and ignores a superseded load", async () => {
+    const model = new ChirpModel();
+    model.sourceProperty.value = "GW150914";
+    await loadEvent("GW150914");
+    expect(model.loadedEventProperty.value?.id).toBe("GW150914");
+    model.sourceProperty.value = "GW170814";
+    expect(model.loadedEventProperty.value).toBeNull();
+    expect(model.eventLoadingProperty.value).toBe(true);
+    model.sourceProperty.value = "GW190521";
+    await loadEvent("GW170814");
+    expect(model.loadedEventProperty.value?.id).not.toBe("GW170814");
+    await loadEvent("GW190521");
+    expect(model.loadedEventProperty.value?.id).toBe("GW190521");
+    expect(model.eventLoadingProperty.value).toBe(false);
     model.dispose();
   });
 

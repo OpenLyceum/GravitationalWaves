@@ -3,7 +3,7 @@
  *
  * Detector toggles, network SNR, noise, and display checkboxes.
  */
-import { DerivedProperty, type TReadOnlyProperty } from "scenerystack/axon";
+import type { TReadOnlyProperty } from "scenerystack/axon";
 import { Dimension2 } from "scenerystack/dot";
 import { HBox, Rectangle, Text, VBox } from "scenerystack/scenery";
 import { NumberControl } from "scenerystack/scenery-phet";
@@ -141,14 +141,6 @@ export class NetworkControlPanel extends GravitationalWavesPanel {
       accessibleName: a11y.controls.showTruthStringProperty,
     });
 
-    // Grey the noise controls slightly when a preset is selected (still editable → returns to custom).
-    const noiseEnabledProperty = new DerivedProperty([model.sourceProperty], (source) => source === "custom");
-    const noiseOpacityListener = (enabled: boolean) => {
-      measurementNoiseCheckbox.opacity = enabled ? 1 : 0.55;
-      newNoiseButton.opacity = enabled ? 1 : 0.55;
-    };
-    noiseEnabledProperty.link(noiseOpacityListener);
-
     const content = new VBox({
       spacing: 3,
       align: "left",
@@ -191,8 +183,6 @@ export class NetworkControlPanel extends GravitationalWavesPanel {
     this.showTruthCheckbox = showTruthCheckbox;
 
     this.disposeExtras = () => {
-      noiseEnabledProperty.unlink(noiseOpacityListener);
-      noiseEnabledProperty.dispose();
       content.disposeSubtree();
     };
   }

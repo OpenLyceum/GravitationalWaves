@@ -119,11 +119,7 @@ export class ArrivalTracesNode extends Node {
     const multilink = Multilink.multilink(
       [
         model.tracesProperty,
-        model.readingsProperty,
-        model.playheadProperty,
         model.sourceProperty,
-        model.timer.isPlayingProperty,
-        model.timer.timeProperty,
         strings.arrivalMsStringProperty,
         strings.measuredDelayNoteStringProperty,
         strings.detectorShortH1StringProperty,
@@ -133,9 +129,23 @@ export class ArrivalTracesNode extends Node {
       ],
       () => this.redraw(model, strings),
     );
+    const movePlayhead = (time: number) => {
+      const x = this.timeToX(time);
+      this.playhead.x1 = x;
+      this.playhead.x2 = x;
+    };
+    model.playheadProperty.link(movePlayhead);
+    const playheadVisibility = Multilink.multilink(
+      [model.timer.timeProperty, model.timer.isPlayingProperty],
+      (time, playing) => {
+        this.playhead.visible = playing || time > 0;
+      },
+    );
 
     this.disposeNode = () => {
       multilink.dispose();
+      model.playheadProperty.unlink(movePlayhead);
+      playheadVisibility.dispose();
       const children = this.children.slice();
       for (const child of children) {
         if (!child.isDisposed) {
@@ -170,7 +180,9 @@ export class ArrivalTracesNode extends Node {
   }
 
   private redraw(model: NetworkModel, strings: ReturnType<StringManager["getNetworkStrings"]>): void {
-    this.tracesLayer.removeAllChildren();
+    for (const child of this.tracesLayer.children.slice()) {
+      child.disposeSubtree();
+    }
     const readings = model.readingsProperty.value;
     const traces = model.tracesProperty.value;
     const n = Math.max(1, readings.length);
@@ -280,12 +292,6 @@ export class ArrivalTracesNode extends Node {
         );
       }
     });
-
-    const playing = model.timer.isPlayingProperty.value || model.timer.timeProperty.value > 0;
-    const px = this.timeToX(model.playheadProperty.value);
-    this.playhead.x1 = px;
-    this.playhead.x2 = px;
-    this.playhead.visible = playing;
 
     // The GWOSC credit applies to the real-event presets only.
     this.credit.visible = model.sourceProperty.value !== "custom";

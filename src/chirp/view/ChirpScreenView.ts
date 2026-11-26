@@ -252,7 +252,7 @@ export class ChirpScreenView extends ScreenView {
     const waveform = model.waveformProperty.value;
     const playhead = model.playheadProperty.value;
     const event = model.loadedEventProperty.value;
-    const showEvent = model.sourceProperty.value !== "custom" && event !== null;
+    const showEvent = event?.id === model.sourceProperty.value;
 
     if (showEvent && event) {
       this.waveformPlot.update(
