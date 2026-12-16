@@ -121,6 +121,7 @@ export class WavesScreenView extends ScreenView {
     this.addChild(this.strainChart);
 
     const timeControl = new TimeControlNode(model.timer.isPlayingProperty, {
+      accessibleHeading: a11y.controls.timeControlStringProperty,
       timeSpeedProperty: model.timer.timeSpeedProperty,
       timeSpeeds: [...model.timer.timeSpeeds],
       // Speeds to the right of play/pause (standard); ring is left of the panels so Fast fits.

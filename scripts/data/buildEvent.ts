@@ -73,7 +73,7 @@ function peakOffsetNearMerger(series: Float64Array, startGps: number, mergerGps:
   let peakIndex = iCenter;
   let peakAbs = 0;
   for (let i = i0; i < i1; i++) {
-    const a = Math.abs(series[i]!);
+    const a = Math.abs(series[i] ?? 0);
     if (a > peakAbs) {
       peakAbs = a;
       peakIndex = i;

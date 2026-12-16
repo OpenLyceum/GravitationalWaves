@@ -210,12 +210,20 @@
             "useExplicitType": "off"
           },
           "style": {
-            "noCommonJs": "off",
-            "noNonNullAssertion": "off"
+            "noCommonJs": "off"
           },
           "suspicious": {
-            "noConsole": "off",
-            "noEvolvingTypes": "off"
+            "noConsole": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["scripts/data/dsp.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noNonNullAssertion": "off"
           }
         }
       }

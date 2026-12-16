@@ -16,7 +16,6 @@
     "hzPattern": "{{value}} Hz",
     "realScale": "Échelle réelle",
     "realStrain": "Déformation réelle h",
-    "scientificStrain": "{{coeff}} × 10<sup>{{exp}}</sup>",
     "baseline": "Ligne de base L",
     "baselineMeter": "1 m",
     "baselineLigo": "Bras LIGO 4 km",
@@ -88,7 +87,6 @@
     "distance": "Distance",
     "distancePattern": "{{value}} Mpc",
     "waveformTitle": "Déformation h(t)  [10⁻²¹]",
-    "waveformYAxis": "h",
     "waveformXAxis": "temps avant la fusion (s)",
     "shapeOnly": "forme seulement",
     "showL1": "Afficher L1",
@@ -219,9 +217,6 @@
         "resetAll": "Tout réinitialiser"
       }
     }
-  },
-  "preferences": {
-    "title": "Simulation"
   },
   "network": {
     "mapTitle": "D’où vient l’onde ?",

@@ -16,7 +16,6 @@
     "hzPattern": "{{value}} Hz",
     "realScale": "Real scale",
     "realStrain": "Real strain h",
-    "scientificStrain": "{{coeff}} × 10<sup>{{exp}}</sup>",
     "baseline": "Baseline L",
     "baselineMeter": "1 m",
     "baselineLigo": "LIGO arm 4 km",
@@ -88,7 +87,6 @@
     "distance": "Distance",
     "distancePattern": "{{value}} Mpc",
     "waveformTitle": "Strain h(t)  [10⁻²¹]",
-    "waveformYAxis": "h",
     "waveformXAxis": "time before merger (s)",
     "shapeOnly": "shape only",
     "showL1": "Show L1",
@@ -219,9 +217,6 @@
         "resetAll": "Reset All"
       }
     }
-  },
-  "preferences": {
-    "title": "Simulation"
   },
   "network": {
     "mapTitle": "Where did the wave come from?",

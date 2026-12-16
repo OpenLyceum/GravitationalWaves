@@ -2,7 +2,7 @@
 import { readdirSync, rmSync, statSync } from "node:fs";
 import { registerHooks } from "node:module";
 import type { CatalogEvent } from "../src/common/data/dataTypes.js";
-import type { EventSpec } from "./data/buildEvent.js";
+import type { BuiltEvent, EventSpec } from "./data/buildEvent.js";
 import config from "./data/events.json" with { type: "json" };
 
 // Node executes these TypeScript tools directly. Resolve the same .js specifiers as the app build.
@@ -53,7 +53,7 @@ async function build(): Promise<void> {
   const specs = config as EventSpec[];
   rmSync(`${GENERATED}/events`, { recursive: true, force: true });
 
-  const built = [];
+  const built: BuiltEvent[] = [];
   for (const spec of specs) {
     console.log(`building ${spec.id}`);
     built.push(await buildEvent(spec));
@@ -85,15 +85,15 @@ async function build(): Promise<void> {
   }
   const { f: welchF, asd: welchAsd } = gw150914.h1Welch;
   const grid = logGrid(10, 2000, 200);
-  const asdOnGrid = Float64Array.from({ length: grid.length }, (_, i) => interpolate(welchF, welchAsd, grid[i]!));
+  const asdOnGrid = Float64Array.from({ length: grid.length }, (_, i) => interpolate(welchF, welchAsd, grid[i] ?? 0));
 
   // Sanity: minimum ASD in 100–300 Hz should be ~(5–10)×10^{-24}.
   let minAsd = Number.POSITIVE_INFINITY;
   let minF = 0;
   for (let i = 0; i < grid.length; i++) {
-    const freq = grid[i]!;
+    const freq = grid[i] ?? 0;
     if (freq >= 100 && freq <= 300) {
-      const value = asdOnGrid[i]!;
+      const value = asdOnGrid[i] ?? 0;
       if (value < minAsd) {
         minAsd = value;
         minF = freq;

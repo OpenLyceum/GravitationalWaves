@@ -182,6 +182,7 @@ export class NetworkScreenView extends ScreenView {
     });
 
     const timeControl = new TimeControlNode(model.timer.isPlayingProperty, {
+      accessibleHeading: a11y.controls.timeControlStringProperty,
       timeSpeedProperty: model.timer.timeSpeedProperty,
       timeSpeeds: [...model.timer.timeSpeeds],
       speedRadioButtonGroupPlacement: "right",

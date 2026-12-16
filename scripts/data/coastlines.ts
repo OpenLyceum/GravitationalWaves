@@ -28,17 +28,22 @@ export async function buildCoastlines(): Promise<number[][]> {
       continue;
     }
     const points = feature.geometry.coordinates;
-    const kept: number[][] = [];
+    const kept: Array<readonly [number, number]> = [];
     for (let i = 0; i < points.length; i++) {
-      const point = points[i]!;
+      const raw = points[i];
+      if (!raw || raw.length < 2) {
+        continue;
+      }
+      const lon = raw[0] ?? 0;
+      const lat = raw[1] ?? 0;
       const last = kept[kept.length - 1];
       const isEnd = i === points.length - 1;
-      if (!last || isEnd || Math.hypot(point[0]! - last[0]!, point[1]! - last[1]!) >= MIN_SPACING_DEG) {
-        kept.push(point);
+      if (!last || isEnd || Math.hypot(lon - last[0], lat - last[1]) >= MIN_SPACING_DEG) {
+        kept.push([lon, lat]);
       }
     }
     if (kept.length >= MIN_POINTS) {
-      lines.push(kept.flatMap(([lon, lat]) => [Math.round(lon! * 10), Math.round(lat! * 10)]));
+      lines.push(kept.flatMap(([lon, lat]) => [Math.round(lon * 10), Math.round(lat * 10)]));
     }
   }
   return lines;
