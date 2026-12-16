@@ -12,6 +12,7 @@ import { HBox, Node, Rectangle, Text, VBox } from "scenerystack/scenery";
 import { ResetAllButton, TimeControlNode } from "scenerystack/scenery-phet";
 import { ScreenView, type ScreenViewOptions } from "scenerystack/sim";
 import { ComboBox } from "scenerystack/sun";
+import { Utterance } from "scenerystack/utterance-queue";
 import {
   FLAT_PLAY_PAUSE_STEP_BUTTON_OPTIONS,
   FLAT_RESET_ALL_BUTTON_OPTIONS,
@@ -169,6 +170,19 @@ export class NetworkScreenView extends ScreenView {
     };
     model.sourceProperty.link(presetVisibleListener);
 
+    const sourceLabelMap = new Map(comboItems.map((item) => [item.value, item.accessibleName]));
+    const sourceUtterance = new Utterance();
+    const sourceResponseListener = (source: NetworkSourceId) => {
+      const labelProperty = sourceLabelMap.get(source);
+      if (labelProperty) {
+        sourceUtterance.alert = StringUtils.fillIn(a11y.responses.sourceSelectedStringProperty.value, {
+          source: labelProperty.value,
+        });
+        this.addAccessibleContextResponse(sourceUtterance);
+      }
+    };
+    model.sourceProperty.lazyLink(sourceResponseListener);
+
     const controlPanel = new NetworkControlPanel(model);
     const readoutsPanel = new NetworkReadoutsPanel(model);
 
@@ -217,6 +231,7 @@ export class NetworkScreenView extends ScreenView {
 
     this.disposeView = () => {
       model.sourceProperty.unlink(presetVisibleListener);
+      model.sourceProperty.unlink(sourceResponseListener);
       presetInfoProperty.dispose();
       slowCaptionProperty.dispose();
       skyMap.dispose();

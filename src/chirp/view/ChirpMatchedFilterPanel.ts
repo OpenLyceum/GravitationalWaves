@@ -4,9 +4,12 @@
  * Template mass sliders, recovered-SNR bar, scan button + SNR-vs-ℳ′ plot.
  */
 import { Multilink } from "scenerystack/axon";
+import { toFixed } from "scenerystack/dot";
+import { StringUtils } from "scenerystack/phetcommon";
 import { Rectangle, Text, VBox } from "scenerystack/scenery";
 import { NumberControl } from "scenerystack/scenery-phet";
 import { RectangularPushButton } from "scenerystack/sun";
+import { Utterance } from "scenerystack/utterance-queue";
 import {
   FLAT_PANEL_PUSH_BUTTON_OPTIONS,
   LIGHT_SURFACE_TEXT_FILL,
@@ -77,6 +80,7 @@ export class ChirpMatchedFilterPanel extends GravitationalWavesPanel {
       yLabel: strings.snrScanYAxisStringProperty,
     });
 
+    const scanUtterance = new Utterance();
     const scanButton = new RectangularPushButton({
       ...FLAT_PANEL_PUSH_BUTTON_OPTIONS,
       content: new Text(strings.scanTemplatesStringProperty, {
@@ -87,6 +91,10 @@ export class ChirpMatchedFilterPanel extends GravitationalWavesPanel {
       listener: () => {
         model.scanTemplates();
         scanChart.update(model.snrScanProperty.value, model.chirpMassProperty.value);
+        scanUtterance.alert = StringUtils.fillIn(a11y.responses.templatesScannedStringProperty.value, {
+          snr: toFixed(model.recoveredSnrProperty.value, 1),
+        });
+        scanButton.addAccessibleContextResponse(scanUtterance);
       },
       accessibleName: a11y.controls.scanTemplatesStringProperty,
     });

@@ -5,9 +5,11 @@
  * Playback lives under the ring (TimeControlNode in WavesScreenView).
  */
 import type { TReadOnlyProperty } from "scenerystack/axon";
+import { StringUtils } from "scenerystack/phetcommon";
 import { RichText, Text, VBox } from "scenerystack/scenery";
 import { NumberControl } from "scenerystack/scenery-phet";
 import { AquaRadioButtonGroup } from "scenerystack/sun";
+import { Utterance } from "scenerystack/utterance-queue";
 import { GravitationalWavesPanel } from "../../common/GravitationalWavesPanel.js";
 import { LABEL_FONT, SMALL_FONT, TITLE_FONT } from "../../common/view/GravitationalWavesFonts.js";
 import { panelNumberControlOptions } from "../../common/view/themedNumberControl.js";
@@ -102,5 +104,14 @@ export class WavesControlPanel extends GravitationalWavesPanel {
     this.polarizationGroup = polarizationGroup;
     this.exaggerationControl = exaggerationControl;
     this.frequencyControl = frequencyControl;
+
+    const polarizationUtterance = new Utterance();
+    model.polarizationProperty.lazyLink((polarization) => {
+      const label = polarization === "plus" ? strings.plusStringProperty.value : strings.crossStringProperty.value;
+      polarizationUtterance.alert = StringUtils.fillIn(a11y.responses.polarizationChangedStringProperty.value, {
+        polarization: label,
+      });
+      polarizationGroup.addAccessibleContextResponse(polarizationUtterance);
+    });
   }
 }

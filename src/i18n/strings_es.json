@@ -140,6 +140,9 @@
         "baseline": "Longitud de la línea de base",
         "timeControl": "Reproducir, pausar y avanzar",
         "resetAll": "Restablecer todo"
+      },
+      "responses": {
+        "polarizationChanged": "Polarización ajustada a {{polarization}}."
       }
     },
     "interferometer": {
@@ -163,6 +166,11 @@
         "blindSpot": "Colocar el punto ciego en el cielo",
         "timeControl": "Reproducir, pausar y avanzar",
         "resetAll": "Restablecer todo"
+      },
+      "responses": {
+        "blindSpotSet": "Posición en el cielo ajustada al punto ciego: respuesta del detector casi nula.",
+        "fabryPerotOn": "Cavidades Fabry–Pérot activadas.",
+        "fabryPerotOff": "Cavidades Fabry–Pérot desactivadas."
       }
     },
     "chirp": {
@@ -188,6 +196,11 @@
         "playChirp": "Reproducir audio del chirp",
         "timeControl": "Reproducir, pausar y avanzar",
         "resetAll": "Restablecer todo"
+      },
+      "responses": {
+        "sourceSelected": "Fuente de la señal ajustada a {{source}}.",
+        "newNoiseDrawn": "Nuevo ruido del detector generado.",
+        "templatesScanned": "Exploración de plantillas completada. SNR recuperada: {{snr}}."
       }
     },
     "network": {
@@ -215,6 +228,12 @@
         "sourcePosition": "Posición de la fuente",
         "timeControl": "Reproducir, pausar y avanzar",
         "resetAll": "Restablecer todo"
+      },
+      "responses": {
+        "sourceSelected": "Fuente de la red ajustada a {{source}}.",
+        "newNoiseDrawn": "Nuevo ruido de medida generado.",
+        "ringsShown": "Anillos de igual retraso mostrados.",
+        "ringsHidden": "Anillos de igual retraso ocultos."
       }
     }
   },

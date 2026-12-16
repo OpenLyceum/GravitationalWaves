@@ -140,6 +140,9 @@
         "baseline": "Longueur de baseline",
         "timeControl": "Lecture, pause et pas à pas",
         "resetAll": "Tout réinitialiser"
+      },
+      "responses": {
+        "polarizationChanged": "Polarisation réglée sur {{polarization}}."
       }
     },
     "interferometer": {
@@ -163,6 +166,11 @@
         "blindSpot": "Placer l’angle mort dans le ciel",
         "timeControl": "Lecture, pause et pas à pas",
         "resetAll": "Tout réinitialiser"
+      },
+      "responses": {
+        "blindSpotSet": "Position dans le ciel réglée sur l’angle mort : réponse du détecteur quasi nulle.",
+        "fabryPerotOn": "Cavités Fabry–Pérot activées.",
+        "fabryPerotOff": "Cavités Fabry–Pérot désactivées."
       }
     },
     "chirp": {
@@ -188,6 +196,11 @@
         "playChirp": "Jouer l’audio du chirp",
         "timeControl": "Lecture, pause et pas à pas",
         "resetAll": "Tout réinitialiser"
+      },
+      "responses": {
+        "sourceSelected": "Source du signal réglée sur {{source}}.",
+        "newNoiseDrawn": "Nouveau bruit du détecteur généré.",
+        "templatesScanned": "Balayage des modèles terminé. SNR récupérée : {{snr}}."
       }
     },
     "network": {
@@ -215,6 +228,12 @@
         "sourcePosition": "Position de la source",
         "timeControl": "Lecture, pause et pas à pas",
         "resetAll": "Tout réinitialiser"
+      },
+      "responses": {
+        "sourceSelected": "Source du réseau réglée sur {{source}}.",
+        "newNoiseDrawn": "Nouveau bruit de mesure généré.",
+        "ringsShown": "Anneaux à délai égal affichés.",
+        "ringsHidden": "Anneaux à délai égal masqués."
       }
     }
   },

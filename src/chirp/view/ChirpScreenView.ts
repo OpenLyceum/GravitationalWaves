@@ -6,9 +6,11 @@
  */
 import { Multilink } from "scenerystack/axon";
 import { type EmptySelfOptions, optionize } from "scenerystack/phet-core";
+import { StringUtils } from "scenerystack/phetcommon";
 import { HBox, Node, Rectangle, Text } from "scenerystack/scenery";
 import { ResetAllButton, TimeControlNode } from "scenerystack/scenery-phet";
 import { ScreenView, type ScreenViewOptions } from "scenerystack/sim";
+import { Utterance } from "scenerystack/utterance-queue";
 import type { DetectorStrain } from "../../common/data/dataTypes.js";
 import {
   FLAT_PLAY_PAUSE_STEP_BUTTON_OPTIONS,
@@ -19,7 +21,7 @@ import { SMALL_FONT } from "../../common/view/GravitationalWavesFonts.js";
 import GravitationalWavesColors from "../../GravitationalWavesColors.js";
 import { SCREEN_VIEW_MARGIN, STEP_DT } from "../../GravitationalWavesConstants.js";
 import { StringManager } from "../../i18n/StringManager.js";
-import type { ChirpModel } from "../model/ChirpModel.js";
+import type { ChirpModel, ChirpSourceId } from "../model/ChirpModel.js";
 import { ChirpAudioPlayer } from "./ChirpAudioPlayer.js";
 import { ChirpControlPanel } from "./ChirpControlPanel.js";
 import { ChirpMatchedFilterPanel } from "./ChirpMatchedFilterPanel.js";
@@ -208,7 +210,19 @@ export class ChirpScreenView extends ScreenView {
       () => this.updatePlots(model),
     );
 
+    const sourceUtterance = new Utterance();
+    const sourceListener = (source: ChirpSourceId) => {
+      const label =
+        source === "custom"
+          ? strings.customStringProperty.value
+          : (model.catalog.find((event) => event.id === source)?.name ?? source);
+      sourceUtterance.alert = StringUtils.fillIn(a11y.responses.sourceSelectedStringProperty.value, { source: label });
+      this.addAccessibleContextResponse(sourceUtterance);
+    };
+    model.sourceProperty.lazyLink(sourceListener);
+
     this.disposeView = () => {
+      model.sourceProperty.unlink(sourceListener);
       plotsLink.dispose();
       this.audio.dispose();
     };

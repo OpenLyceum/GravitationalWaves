@@ -140,6 +140,9 @@
         "baseline": "Baseline length",
         "timeControl": "Play, pause, and step",
         "resetAll": "Reset All"
+      },
+      "responses": {
+        "polarizationChanged": "Polarization set to {{polarization}}."
       }
     },
     "interferometer": {
@@ -163,6 +166,11 @@
         "blindSpot": "Set blind-spot sky position",
         "timeControl": "Play, pause, and step",
         "resetAll": "Reset All"
+      },
+      "responses": {
+        "blindSpotSet": "Sky position set to blind spot: detector response near zero.",
+        "fabryPerotOn": "Fabry–Pérot cavities enabled.",
+        "fabryPerotOff": "Fabry–Pérot cavities disabled."
       }
     },
     "chirp": {
@@ -188,6 +196,11 @@
         "playChirp": "Play chirp audio",
         "timeControl": "Play, pause, and step",
         "resetAll": "Reset All"
+      },
+      "responses": {
+        "sourceSelected": "Signal source set to {{source}}.",
+        "newNoiseDrawn": "New detector noise drawn.",
+        "templatesScanned": "Template scan complete. Recovered SNR {{snr}}."
       }
     },
     "network": {
@@ -215,6 +228,12 @@
         "sourcePosition": "Source position",
         "timeControl": "Play, pause, and step",
         "resetAll": "Reset All"
+      },
+      "responses": {
+        "sourceSelected": "Network source set to {{source}}.",
+        "newNoiseDrawn": "New measurement noise drawn.",
+        "ringsShown": "Equal-delay rings shown.",
+        "ringsHidden": "Equal-delay rings hidden."
       }
     }
   },

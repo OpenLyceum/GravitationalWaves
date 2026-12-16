@@ -160,6 +160,7 @@ export class ChirpControlPanel extends GravitationalWavesPanel {
       content: buttonText(strings.newNoiseStringProperty),
       listener: () => model.newNoise(),
       accessibleName: a11y.controls.newNoiseStringProperty,
+      accessibleContextResponse: a11y.responses.newNoiseDrawnStringProperty,
       maxWidth: 110,
     });
     const playChirpButton = new RectangularPushButton({

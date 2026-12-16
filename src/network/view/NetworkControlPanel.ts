@@ -129,12 +129,15 @@ export class NetworkControlPanel extends GravitationalWavesPanel {
       }),
       listener: () => model.newNoise(),
       accessibleName: a11y.controls.newNoiseStringProperty,
+      accessibleContextResponse: a11y.responses.newNoiseDrawnStringProperty,
       maxWidth: 110,
     });
 
     const showRingsCheckbox = new Checkbox(model.showRingsProperty, checkLabel(strings.showRingsStringProperty), {
       ...checkOpts,
       accessibleName: a11y.controls.showRingsStringProperty,
+      accessibleContextResponseChecked: a11y.responses.ringsShownStringProperty,
+      accessibleContextResponseUnchecked: a11y.responses.ringsHiddenStringProperty,
     });
     const showTruthCheckbox = new Checkbox(model.showTruthProperty, checkLabel(strings.showTruthStringProperty), {
       ...checkOpts,

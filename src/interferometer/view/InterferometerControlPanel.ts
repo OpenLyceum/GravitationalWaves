@@ -81,6 +81,8 @@ export class InterferometerControlPanel extends GravitationalWavesPanel {
     const fabryCheckbox = new Checkbox(model.fabryPerotProperty, checkLabel(strings.fabryPerotStringProperty), {
       ...checkOpts,
       accessibleName: a11y.controls.fabryPerotStringProperty,
+      accessibleContextResponseChecked: a11y.responses.fabryPerotOnStringProperty,
+      accessibleContextResponseUnchecked: a11y.responses.fabryPerotOffStringProperty,
     });
 
     const laser = createLogNumberControl(
@@ -158,6 +160,7 @@ export class InterferometerControlPanel extends GravitationalWavesPanel {
       }),
       listener: () => model.activateBlindSpot(),
       accessibleName: a11y.controls.blindSpotStringProperty,
+      accessibleContextResponse: a11y.responses.blindSpotSetStringProperty,
     });
 
     const timeControl = new TimeControlNode(model.timer.isPlayingProperty, {
