@@ -17,7 +17,7 @@
     "realScale": "Échelle réelle",
     "realStrain": "Déformation réelle h",
     "scientificStrain": "{{coeff}} × 10<sup>{{exp}}</sup>",
-    "baseline": "Baseline L",
+    "baseline": "Ligne de base L",
     "baselineMeter": "1 m",
     "baselineLigo": "Bras LIGO 4 km",
     "baselineEarthSun": "Terre–Soleil",
