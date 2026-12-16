@@ -63,14 +63,14 @@ Two masses a distance \(L\) apart along \(x\) change their separation by
 measures, and the readout the Waves screen reports.
 
 **Display exaggeration.** Real strains are \(\sim10^{-21}\). The ring is drawn with a
-visual strain \(h_\text{vis}\) (0–0.3) chosen by the student; a readout shows the real
+visual strain \(h_\text{vis}\) (0–0.4) chosen by the student; a readout shows the real
 \(h\) and the corresponding real \(\Delta L = hL\) for a chosen baseline
 (1 m, 4 km, Earth–Sun distance) next to familiar sizes (atom \(10^{-10}\) m, proton
 \(1.7\times10^{-15}\) m).
 
 | Quantity | Symbol | Units | Range |
 |---|---|---|---|
-| Visual strain | \(h_\text{vis}\) | — | 0 – 0.3 |
+| Visual strain | \(h_\text{vis}\) | — | 0 – 0.4 |
 | Real strain (readout) | \(h\) | — | \(10^{-23}\) – \(10^{-18}\) (log slider) |
 | Frequency (animation) | \(f\) | Hz (sim time) | 0.2 – 2 |
 | Baseline | \(L\) | m | 1, 4000, \(1.496\times10^{11}\) |
@@ -390,6 +390,11 @@ it is unreliable for the long, quiet GW170817 inspiral in a 0.35 s window.
 
 Coastlines: Natural Earth 1:110m (public domain), thinned by `npm run build-data`.
 
+| Quantity | Symbol | Units | Range |
+|---|---|---|---|
+| Network SNR (custom source) | \(\rho_\text{net}\) | — | 5 – 50 (default 20) |
+| Source longitude / latitude | \(\lambda, \beta\) | ° (Earth-fixed) | −180 – 180, −90 – 90 |
+
 ## Real-event presets (data provenance)
 
 Strain data from the Gravitational Wave Open Science Center (GWOSC,
@@ -423,8 +428,8 @@ duration), not amplitude.
   Phase errors grow near merger.
 - Merger and ringdown are a phenomenological join, not numerical relativity.
 - Toy three-term noise curve; real detectors have many more terms and spectral lines.
-- Optimal orientation for the Chirp screen; the antenna pattern appears only on the
-  Interferometer screen.
+- Sky-and-orientation-averaged amplitude (\(\langle F\rangle = 2/5\)) on the Chirp screen;
+  full antenna patterns appear on the Interferometer and Network screens.
 - Whitened time series use a slowly-varying-frequency approximation.
 - Chirp screen: one detector at a time.
 - Network screen: face-on (circularly polarized) source; timing-and-amplitude posterior
