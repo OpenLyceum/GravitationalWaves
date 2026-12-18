@@ -264,6 +264,7 @@ export class SkyMapNode extends Node {
       cursor: "pointer",
       tagName: "div",
       focusable: true,
+      focusHighlight: Shape.circle(0, 0, 14),
       accessibleName: a11y.controls.sourcePositionStringProperty,
       accessibleHelpText: positionDescriptionProperty,
     });
