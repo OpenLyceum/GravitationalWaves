@@ -3,6 +3,7 @@
  */
 import { NumberProperty, type TReadOnlyProperty } from "scenerystack/axon";
 import { Dimension2, Range, toFixed } from "scenerystack/dot";
+import { StringUtils } from "scenerystack/phetcommon";
 import { NumberControl, type NumberControlOptions } from "scenerystack/scenery-phet";
 import GravitationalWavesColors from "../../GravitationalWavesColors.js";
 import { FLAT_RECTANGULAR_BUTTON_OPTIONS } from "../GravitationalWavesButtonOptions.js";
@@ -137,7 +138,8 @@ export function createLogNumberControl(
     numberDisplayOptions: {
       ...withoutFormatOptions(base.numberDisplayOptions),
       // numberFormatter is mutually exclusive with valuePattern / decimalPlaces, so apply the pattern here.
-      numberFormatter: (logValue: number) => valuePattern.value.replace("{{value}}", toFixed(10 ** logValue, decimals)),
+      numberFormatter: (logValue: number) =>
+        StringUtils.fillIn(valuePattern.value, { value: toFixed(10 ** logValue, decimals) }),
       numberFormatterDependencies: [valuePattern],
     },
   };
