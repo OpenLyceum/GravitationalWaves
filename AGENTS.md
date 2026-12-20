@@ -80,10 +80,5 @@ Physics and data provenance: [`doc/model.md`](doc/model.md). Architecture: [`doc
 
 ## Compliance carve-outs
 
-None. This sim follows the template, the compliance audit and the skill probes without approved deviations.
-
-## Design decisions
-
-Deliberate departures from fleet conventions, kept here to explain them. No Baton check reads this section; exemptions a check needs stay under Compliance carve-outs.
-
-- `biome.json` — `scripts/data/dsp.ts` disables `style/noNonNullAssertion` for bounded `Float64Array` FFT/DSP inner-loop accesses.
+- `biome.json`: excludes `src/common/data/generated/` (written by `npm run build-data`), and `scripts/data/dsp.ts` turns off `style/noNonNullAssertion` for bounded `Float64Array` FFT/DSP inner-loop accesses.
+- `build-data`: downloads GWOSC strain and Natural Earth coastlines and regenerates `src/common/data/generated/` (`scripts/build-data.ts`; needs network).
