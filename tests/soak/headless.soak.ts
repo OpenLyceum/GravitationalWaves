@@ -15,6 +15,7 @@ import { Tandem } from "scenerystack/tandem";
 import { ChirpScreen } from "../../src/chirp/ChirpScreen.js";
 import GravitationalWavesColors from "../../src/GravitationalWavesColors.js";
 import { InterferometerScreen } from "../../src/interferometer/InterferometerScreen.js";
+import { NetworkScreen } from "../../src/network/NetworkScreen.js";
 import { WavesScreen } from "../../src/waves/WavesScreen.js";
 import { describeHeadlessSoak } from "../helpers/headlessSoak.js";
 
@@ -23,6 +24,7 @@ describeHeadlessSoak({
     new WavesScreen({ name: new StringProperty("Waves"), tandem: Tandem.OPT_OUT }),
     new InterferometerScreen({ name: new StringProperty("Interferometer"), tandem: Tandem.OPT_OUT }),
     new ChirpScreen({ name: new StringProperty("Chirp"), tandem: Tandem.OPT_OUT }),
+    new NetworkScreen({ name: new StringProperty("Network"), tandem: Tandem.OPT_OUT }),
   ],
   tracked: () => ({ GravitationalWavesColors }),
 });
