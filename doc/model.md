@@ -1,7 +1,8 @@
 # Model — Gravitational Waves
 
 Educator-facing description of what this simulation models. Audience: introductory
-university physics. All quantities are SI unless a unit is stated.
+university physics. All quantities are SI unless a unit is stated. Companion developer notes are in
+[implementation-notes.md](./implementation-notes.md).
 
 ## Overview
 
@@ -436,3 +437,17 @@ duration), not amplitude.
   instead of a full coherent Bayesian analysis; uniform sky prior (no distance prior, so
   directions the network hears poorly are not penalized); spherical Earth; the Earth's
   rotation during the signal is ignored.
+
+## References
+
+- B. P. Abbott et al. (LIGO Scientific & Virgo Collaborations), "Observation of Gravitational Waves
+  from a Binary Black Hole Merger," *Physical Review Letters* **116**, 061102 (2016); GW170814,
+  *PRL* **119**, 141101 (2017); GW170817, *PRL* **119**, 161101 (2017).
+- Michele Maggiore, *Gravitational Waves, Vol. 1: Theory and Experiments* (Oxford University Press,
+  2007) — quadrupole inspiral, antenna pattern functions, stationary-phase SNR and matched
+  filtering.
+- Stephen Fairhurst, "Triangulation of gravitational wave sources with a network of detectors," *New
+  Journal of Physics* **11**, 123006 (2009) — timing localization uncertainty `σ_t`.
+- Gravitational Wave Open Science Center (GWOSC), <https://gwosc.org/> (GWTC-1, GWTC-2.1 and
+  GWTC-3 catalogs and 4 kHz strain time series, CC BY 4.0), and LALSuite `LALDetectors.h` site
+  coordinates.
