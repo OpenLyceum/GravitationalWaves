@@ -15,6 +15,8 @@ import { Screen } from "scenerystack/sim";
 import type { Tandem } from "scenerystack/tandem";
 import { createChirpIcon } from "../common/GravitationalWavesScreenIcons.js";
 import GravitationalWavesColors from "../GravitationalWavesColors.js";
+import type { GravitationalWavesPreferencesModel } from "../preferences/GravitationalWavesPreferencesModel.js";
+import gravitationalWavesQueryParameters from "../preferences/gravitationalWavesQueryParameters.js";
 import { ChirpModel } from "./model/ChirpModel.js";
 import { ChirpKeyboardHelpContent } from "./view/ChirpKeyboardHelpContent.js";
 import { ChirpScreenView } from "./view/ChirpScreenView.js";
@@ -23,13 +25,13 @@ import { ChirpScreenView } from "./view/ChirpScreenView.js";
 type ChirpScreenOptions = ScreenOptions & { tandem: Tandem };
 
 export class ChirpScreen extends Screen<ChirpModel, ChirpScreenView> {
-  public constructor(options: ChirpScreenOptions) {
+  public constructor(preferences: GravitationalWavesPreferencesModel, options: ChirpScreenOptions) {
     super(
       // Model factory — called once when the screen is first shown
-      () => new ChirpModel(),
+      () => new ChirpModel(gravitationalWavesQueryParameters.chirpEvent ?? "custom"),
       // View factory — receives the model instance
       (model) =>
-        new ChirpScreenView(model, {
+        new ChirpScreenView(model, preferences, {
           tandem: options.tandem.createTandem("view"),
         }),
       optionize<ChirpScreenOptions, EmptySelfOptions, ScreenOptions>()(

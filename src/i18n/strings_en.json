@@ -296,6 +296,7 @@
     }
   },
   "preferences": {
-    "title": "Simulation"
+    "title": "Simulation",
+    "transposeChirpAudio": "Play chirp audio one octave higher (for small speakers)"
   }
 }

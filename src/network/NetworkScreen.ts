@@ -15,6 +15,7 @@ import { Screen } from "scenerystack/sim";
 import type { Tandem } from "scenerystack/tandem";
 import { createNetworkIcon } from "../common/GravitationalWavesScreenIcons.js";
 import GravitationalWavesColors from "../GravitationalWavesColors.js";
+import gravitationalWavesQueryParameters from "../preferences/gravitationalWavesQueryParameters.js";
 import { NetworkModel } from "./model/NetworkModel.js";
 import { NetworkKeyboardHelpContent } from "./view/NetworkKeyboardHelpContent.js";
 import { NetworkScreenView } from "./view/NetworkScreenView.js";
@@ -25,7 +26,7 @@ type NetworkScreenOptions = ScreenOptions & { tandem: Tandem };
 export class NetworkScreen extends Screen<NetworkModel, NetworkScreenView> {
   public constructor(options: NetworkScreenOptions) {
     super(
-      () => new NetworkModel(),
+      () => new NetworkModel(gravitationalWavesQueryParameters.showTrueSource),
       (model) =>
         new NetworkScreenView(model, {
           tandem: options.tandem.createTandem("view"),

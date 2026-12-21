@@ -176,4 +176,16 @@ describe("ChirpModel", () => {
     expect(model.templateM2Property.value).toBeLessThanOrEqual(model.templateM1Property.value);
     model.dispose();
   });
+
+  it("starts on, and resets to, the initial source given by ?chirpEvent", async () => {
+    const model = new ChirpModel("GW170817");
+    expect(model.sourceProperty.value).toBe("GW170817");
+    expect(model.distanceProperty.value).toBeCloseTo(40, 0);
+    model.sourceProperty.value = "custom";
+    model.reset();
+    expect(model.sourceProperty.value).toBe("GW170817");
+    expect(model.distanceProperty.value).toBeCloseTo(40, 0);
+    await new Promise((r) => setTimeout(r, 50));
+    model.dispose();
+  });
 });

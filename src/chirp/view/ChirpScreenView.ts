@@ -21,6 +21,7 @@ import { SMALL_FONT } from "../../common/view/GravitationalWavesFonts.js";
 import GravitationalWavesColors from "../../GravitationalWavesColors.js";
 import { SCREEN_VIEW_MARGIN, STEP_DT } from "../../GravitationalWavesConstants.js";
 import { StringManager } from "../../i18n/StringManager.js";
+import type { GravitationalWavesPreferencesModel } from "../../preferences/GravitationalWavesPreferencesModel.js";
 import type { ChirpModel, ChirpSourceId } from "../model/ChirpModel.js";
 import { ChirpAudioPlayer } from "./ChirpAudioPlayer.js";
 import { ChirpControlPanel } from "./ChirpControlPanel.js";
@@ -70,7 +71,11 @@ export class ChirpScreenView extends ScreenView {
   private readonly audio: ChirpAudioPlayer;
   private readonly disposeView: () => void;
 
-  public constructor(model: ChirpModel, providedOptions?: ChirpScreenViewOptions) {
+  public constructor(
+    model: ChirpModel,
+    preferences: GravitationalWavesPreferencesModel,
+    providedOptions?: ChirpScreenViewOptions,
+  ) {
     const options = optionize<ChirpScreenViewOptions, EmptySelfOptions, ScreenViewOptions>()(
       {
         screenSummaryContent: new ChirpScreenSummaryContent(model),
@@ -87,7 +92,7 @@ export class ChirpScreenView extends ScreenView {
     });
     this.addChild(backgroundRect);
 
-    this.audio = new ChirpAudioPlayer(model, this);
+    this.audio = new ChirpAudioPlayer(model, preferences.transposeChirpAudioProperty, this);
 
     const resetAllButton = new ResetAllButton({
       ...FLAT_RESET_ALL_BUTTON_OPTIONS,

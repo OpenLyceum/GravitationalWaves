@@ -296,6 +296,7 @@
     }
   },
   "preferences": {
-    "title": "Simulation"
+    "title": "Simulation",
+    "transposeChirpAudio": "Jouer le son du chirp une octave plus haut (petits haut-parleurs)"
   }
 }

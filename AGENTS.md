@@ -21,6 +21,8 @@ Physics and data provenance: [`doc/model.md`](doc/model.md). Architecture: [`doc
 | `src/GravitationalWavesConstants.ts` | Named numeric constants |
 | `src/GravitationalWavesNamespace.ts` | Namespace for color property names |
 | `src/i18n/StringManager.ts` | Singleton localized string accessor |
+| `src/preferences/gravitationalWavesQueryParameters.ts` | Query parameters `chirpEvent`, `showTrueSource`, `transposeChirpAudio` (table in `doc/implementation-notes.md`) |
+| `src/preferences/GravitationalWavesPreferencesModel.ts` | `transposeChirpAudioProperty` (Preferences → Simulation) |
 | `src/common/GravitationalWavesPanel.ts` | Pre-themed `Panel` wrapper |
 | `src/common/GravitationalWavesButtonOptions.ts` | Flat button / combo-box option bundles |
 | `src/common/TimeModel.ts` | Play/pause, speed, and elapsed time composed by screen models |

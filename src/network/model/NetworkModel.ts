@@ -143,7 +143,8 @@ export class NetworkModel implements TModel {
   private applyingSource = false;
   private readonly unlinkAll: () => void;
 
-  public constructor() {
+  /** @param showTruth - initial (and reset) state of "Show true position" */
+  public constructor(showTruth = true) {
     this.sourceProperty = new Property<NetworkSourceId>("custom");
     this.sourcePositionProperty = new Vector2Property(
       new Vector2(NETWORK_SOURCE_LON_DEFAULT, NETWORK_SOURCE_LAT_DEFAULT),
@@ -159,7 +160,7 @@ export class NetworkModel implements TModel {
     this.measurementNoiseProperty = new BooleanProperty(true);
     this.noiseSeedProperty = new NumberProperty(NETWORK_NOISE_SEED_DEFAULT);
     this.showRingsProperty = new BooleanProperty(true);
-    this.showTruthProperty = new BooleanProperty(true);
+    this.showTruthProperty = new BooleanProperty(showTruth);
 
     this.truthKnownProperty = new BooleanProperty(true);
     this.readingsProperty = new Property<readonly DetectorReading[]>([]);

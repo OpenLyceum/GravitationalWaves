@@ -111,6 +111,8 @@ export class ChirpModel implements TModel {
 
   public readonly isDetectedProperty: TReadOnlyProperty<boolean>;
 
+  /** Source selected at startup and restored by reset(). */
+  private readonly initialSource: ChirpSourceId;
   private applyingSource = false;
   private syncingMasses = false;
   private loadGeneration = 0;
@@ -120,7 +122,8 @@ export class ChirpModel implements TModel {
   private readonly unlinkPlayhead: () => void;
   private readonly disposeDerived: () => void;
 
-  public constructor() {
+  public constructor(initialSource: ChirpSourceId = "custom") {
+    this.initialSource = initialSource;
     this.sourceProperty = new Property<ChirpSourceId>("custom");
     this.m1Property = new NumberProperty(CHIRP_M1_DEFAULT, { range: CHIRP_MASS_RANGE });
     this.m2Property = new NumberProperty(CHIRP_M2_DEFAULT, { range: CHIRP_MASS_RANGE });
@@ -242,6 +245,8 @@ export class ChirpModel implements TModel {
     this.disposeDerived = () => {
       this.isDetectedProperty.dispose();
     };
+
+    this.sourceProperty.value = initialSource;
   }
 
   /** Scale an optimal-orientation strain array by the sky-average factor. */
@@ -305,6 +310,7 @@ export class ChirpModel implements TModel {
     this.snrScanProperty.value = EMPTY_SCAN;
     this.applyingSource = false;
     this.recompute();
+    this.sourceProperty.value = this.initialSource;
   }
 
   public step(dt: number): void {

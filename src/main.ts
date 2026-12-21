@@ -47,7 +47,7 @@ onReadyToLaunch(() => {
       tandem: Tandem.ROOT.createTandem("interferometerScreen"),
       backgroundColorProperty: GravitationalWavesColors.backgroundColorProperty,
     }),
-    new ChirpScreen({
+    new ChirpScreen(simPreferences, {
       name: stringManager.getScreenNames().chirpStringProperty,
       tandem: Tandem.ROOT.createTandem("chirpScreen"),
       backgroundColorProperty: GravitationalWavesColors.backgroundColorProperty,

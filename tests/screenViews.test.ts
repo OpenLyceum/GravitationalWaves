@@ -14,6 +14,7 @@ import { NetworkModel } from "../src/network/model/NetworkModel.js";
 import { ArrivalTracesNode } from "../src/network/view/ArrivalTracesNode.js";
 import { NetworkScreenView } from "../src/network/view/NetworkScreenView.js";
 import { SkyMapNode } from "../src/network/view/SkyMapNode.js";
+import { GravitationalWavesPreferencesModel } from "../src/preferences/GravitationalWavesPreferencesModel.js";
 import { WavesModel } from "../src/waves/model/WavesModel.js";
 import { WavesScreenView } from "../src/waves/view/WavesScreenView.js";
 
@@ -29,7 +30,7 @@ describe("ScreenViews construct", () => {
   });
 
   it("ChirpScreenView", () => {
-    const view = new ChirpScreenView(new ChirpModel());
+    const view = new ChirpScreenView(new ChirpModel(), new GravitationalWavesPreferencesModel());
     expect(view).toBeDefined();
   });
 

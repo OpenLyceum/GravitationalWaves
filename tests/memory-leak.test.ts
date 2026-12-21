@@ -12,6 +12,7 @@
  * each disposed instance is checked for collection.
  */
 
+import { BooleanProperty } from "scenerystack/axon";
 import { Node } from "scenerystack/scenery";
 import { describe, expect, it, vi } from "vitest";
 import { ChirpModel } from "../src/chirp/model/ChirpModel.js";
@@ -45,7 +46,8 @@ const chirpModel = new ChirpModel();
 const networkModel = new NetworkModel();
 const chirpAudioViewNode = new Node();
 const chirpListParent = new Node();
-const chirpAudioPlayer = new ChirpAudioPlayer(chirpModel, chirpAudioViewNode);
+const transposeChirpAudioProperty = new BooleanProperty(true);
+const chirpAudioPlayer = new ChirpAudioPlayer(chirpModel, transposeChirpAudioProperty, chirpAudioViewNode);
 
 describeDisposalLeaks([
   { name: "TimeModel", create: () => new TimeModel(), idempotentDispose: true },
@@ -89,7 +91,7 @@ describeDisposalLeaks([
   },
   {
     name: "ChirpAudioPlayer",
-    create: () => new ChirpAudioPlayer(chirpModel, chirpAudioViewNode),
+    create: () => new ChirpAudioPlayer(chirpModel, transposeChirpAudioProperty, chirpAudioViewNode),
     keepAlive: () => [chirpModel, chirpAudioViewNode],
   },
   {

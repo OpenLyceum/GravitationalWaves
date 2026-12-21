@@ -2,39 +2,32 @@
  * GravitationalWavesPreferencesModel.ts
  *
  * Model for the simulation-specific preferences shown in Preferences →
- * Simulation. Keep this empty shell until the sim needs real preferences; the
- * optional tandem keeps main.ts wiring uniform.
+ * Simulation. Each preference Property takes its initial value from the
+ * corresponding query parameter in gravitationalWavesQueryParameters.
+ *
+ * The sim's one live preference is whether chirp audio is transposed up one
+ * octave. The startup-only parameters (chirpEvent, showTrueSource) are read by
+ * the screens that own those settings.
  */
+
+import { BooleanProperty } from "scenerystack/axon";
 import type { Tandem } from "scenerystack/tandem";
 import GravitationalWavesNamespace from "../GravitationalWavesNamespace.js";
-import "./gravitationalWavesQueryParameters.js";
+import gravitationalWavesQueryParameters from "./gravitationalWavesQueryParameters.js";
 
 export class GravitationalWavesPreferencesModel {
-  // Pattern for a preference (skill: scenerystack-preferences). Every preference is
-  // one chain: query parameter → Property here → label in every strings_*.json →
-  // control in GravitationalWavesPreferencesNode → reset() below.
-  //
-  //   import { BooleanProperty } from "scenerystack/axon";
-  //   import gravitationalWavesQueryParameters from "./gravitationalWavesQueryParameters.js"; // replaces the bare import
-  //
-  //   public readonly showGridProperty: BooleanProperty;
-  //
-  //   // in the constructor (rename _tandem → tandem):
-  //   this.showGridProperty = new BooleanProperty(
-  //     gravitationalWavesQueryParameters.showGrid,
-  //     tandem ? { tandem: tandem.createTandem("showGridProperty") } : undefined,
-  //   );
-  //
-  //   // in reset():
-  //   this.showGridProperty.reset();
+  /** Whether chirp audio plays one octave above its true pitch. */
+  public readonly transposeChirpAudioProperty: BooleanProperty;
 
-  // biome-ignore lint/complexity/noUselessConstructor: tandem reserved for future preference Properties
-  public constructor(_tandem?: Tandem) {
-    // Attach preference Properties under this tandem when added.
+  public constructor(tandem?: Tandem) {
+    this.transposeChirpAudioProperty = new BooleanProperty(
+      gravitationalWavesQueryParameters.transposeChirpAudio,
+      tandem ? { tandem: tandem.createTandem("transposeChirpAudioProperty") } : undefined,
+    );
   }
 
   public reset(): void {
-    // No sim-specific preferences yet.
+    this.transposeChirpAudioProperty.reset();
   }
 }
 

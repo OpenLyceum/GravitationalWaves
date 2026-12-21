@@ -8,10 +8,22 @@ Screens: `src/waves/`, `src/interferometer/`, `src/chirp/`, `src/network/`
 
 - Each screen model (`WavesModel`, `InterferometerModel`, `ChirpModel`, `NetworkModel`) composes `src/common/TimeModel.ts`, owns its state and `step` / `reset` / `dispose`, and never imports Scenery; views observe Properties and never integrate physics.
 - Colors live in `src/GravitationalWavesColors.ts`; named constants and ranges live in `src/GravitationalWavesConstants.ts`; localized strings live in `src/i18n/` via `StringManager`.
-- Preferences shell: `src/preferences/` (`GravitationalWavesPreferencesModel.ts`, `GravitationalWavesPreferencesNode.ts`, `gravitationalWavesQueryParameters.ts` — empty until sim-specific preferences are added).
+- Preferences: `src/preferences/` (`gravitationalWavesQueryParameters.ts` → `GravitationalWavesPreferencesModel.ts` → `GravitationalWavesPreferencesNode.ts`). See [Query parameters and preferences](#query-parameters-and-preferences).
 - Pure physics (no SceneryStack imports) lives in `src/common/model/` — SI units, formulas from `doc/model.md` (`PhysicalConstants.ts`, `testMassDisplacement.ts`, `AntennaPattern.ts`, `Interferometer.ts`, `NoiseModel.ts`, `Chirp.ts`, `MatchedFilter.ts`, `whiten.ts`, `DetectorNetwork.ts`, `SkyLocalization.ts`, `RingBuffer.ts`).
 - Real-event strain and coastlines: `src/common/data/` (`dataTypes.ts`, `eventLibrary.ts`) plus `src/common/data/generated/` produced by `npm run build-data` (`scripts/build-data.ts`, `scripts/data/events.json`, `scripts/data/coastlines.ts`). Each event's strain is a lazy Vite chunk under `src/common/data/generated/events/`.
-- Audio playback (`src/chirp/view/ChirpAudioPlayer.ts`) uses tambo (`supportsSound: true` in `src/main.ts`) and doubles the buffer playback rate for a one-octave pitch shift.
+- Audio playback (`src/chirp/view/ChirpAudioPlayer.ts`) uses tambo (`supportsSound: true` in `src/main.ts`) and doubles the buffer playback rate for a one-octave pitch shift unless the `transposeChirpAudio` preference is off.
+
+## Query parameters and preferences
+
+All sim-specific query parameters are declared and documented in `src/preferences/gravitationalWavesQueryParameters.ts`. All are `public`.
+
+| Parameter | Type | Default | Effect | Live preference? |
+|---|---|---|---|---|
+| `chirpEvent` | string (`custom` or a bundled GWOSC id) | `custom` | Source the Chirp screen opens on and returns to on Reset All. `ChirpScreen` passes it to `new ChirpModel(initialSource)`. | No — startup preset; the play-area source menu changes it live. |
+| `showTrueSource` | boolean | `true` | Initial (and Reset All) state of the Network sky map's "Show true position" checkbox. `NetworkScreen` passes it to `new NetworkModel(showTruth)`. | No — startup state; the play-area checkbox changes it live. |
+| `transposeChirpAudio` | boolean | `true` | Plays chirp audio one octave above its true pitch (`CHIRP_AUDIO_PITCH_FACTOR`). Off plays at the true rate. | Yes — `transposeChirpAudioProperty` in Preferences → Simulation, read by `ChirpAudioPlayer` at each play. |
+
+Example: `?chirpEvent=GW170817&showTrueSource=false&transposeChirpAudio=false`.
 
 ## Key design decisions
 

@@ -1,10 +1,12 @@
 /**
  * ChirpAudioPlayer.ts
  *
- * One-shot Web Audio playback of the model chirp (or event whitened strain),
- * played at twice its original rate, one octave higher. Lazily uses tambo's
- * AudioContext via SoundGenerator so the sim sound toggle is respected.
+ * One-shot Web Audio playback of the model chirp (or event whitened strain).
+ * By default it plays at twice its original rate, one octave higher; the
+ * "transpose chirp audio" preference switches to the true pitch. Lazily uses
+ * tambo's AudioContext via SoundGenerator so the sim sound toggle is respected.
  */
+import type { TReadOnlyProperty } from "scenerystack/axon";
 import type { Node } from "scenerystack/scenery";
 import { SoundGenerator, soundManager } from "scenerystack/tambo";
 import type { DetectorStrain } from "../../common/data/dataTypes.js";
@@ -13,13 +15,15 @@ import type { ChirpModel } from "../model/ChirpModel.js";
 
 export class ChirpAudioPlayer extends SoundGenerator {
   private readonly model: ChirpModel;
+  private readonly transposeProperty: TReadOnlyProperty<boolean>;
   private readonly onSourceChange: () => void;
   private source: AudioBufferSourceNode | null = null;
   private gain: GainNode | null = null;
 
-  public constructor(model: ChirpModel, associatedViewNode: Node) {
+  public constructor(model: ChirpModel, transposeProperty: TReadOnlyProperty<boolean>, associatedViewNode: Node) {
     super({ initialOutputLevel: 0.7, associatedViewNode });
     this.model = model;
+    this.transposeProperty = transposeProperty;
     this.onSourceChange = () => this.stop();
     model.sourceProperty.lazyLink(this.onSourceChange);
     soundManager.addSoundGenerator(this);
@@ -40,7 +44,8 @@ export class ChirpAudioPlayer extends SoundGenerator {
     // Browser AudioBuffers cannot use the model's lowest sample rates. Create
     // the buffer at the context rate and adjust playback to the data's rate.
     const contextRate = this.audioContext.sampleRate;
-    const playbackRate = (sampleRate * CHIRP_AUDIO_PITCH_FACTOR) / contextRate;
+    const pitchFactor = this.transposeProperty.value ? CHIRP_AUDIO_PITCH_FACTOR : 1;
+    const playbackRate = (sampleRate * pitchFactor) / contextRate;
     const buffer = this.audioContext.createBuffer(1, samples.length, contextRate);
     const channel = buffer.getChannelData(0);
     let peak = 0;

@@ -6,6 +6,15 @@ import { NetworkModel } from "../src/network/model/NetworkModel.js";
 import { GW150914_MEASURED_DELAY } from "../src/network/model/networkPresets.js";
 
 describe("NetworkModel", () => {
+  it("starts with the true source hidden when ?showTrueSource=false, and reset keeps it hidden", () => {
+    const model = new NetworkModel(false);
+    expect(model.showTruthProperty.value).toBe(false);
+    model.showTruthProperty.value = true;
+    model.reset();
+    expect(model.showTruthProperty.value).toBe(false);
+    model.dispose();
+  });
+
   it("starts with H1 + L1 and a ring-shaped (large) region", () => {
     const model = new NetworkModel();
     expect(model.enabledDetectors()).toEqual(["H1", "L1"]);

@@ -267,8 +267,8 @@ individual masses are not, which the sim states.
 ### Audio
 
 The chirp is played back as sound. Signal frequencies are already audible (tens to
-hundreds of Hz). Playback runs at twice the original rate, raising the frequencies by
-one octave for small speakers. Real-event playback uses the whitened,
+hundreds of Hz). By default playback runs at twice the original rate, raising the frequencies by
+one octave for small speakers; the `transposeChirpAudio` preference switches to the true pitch. Real-event playback uses the whitened,
 band-passed strain.
 
 | Quantity | Symbol | Units | Range |
