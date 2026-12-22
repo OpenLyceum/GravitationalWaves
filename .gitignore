@@ -43,3 +43,6 @@ audit.json
 
 # build-data download cache
 .cache/
+
+# Template-owned entries
+.vitest/
