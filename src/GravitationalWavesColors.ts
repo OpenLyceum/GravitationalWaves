@@ -276,6 +276,12 @@ const GravitationalWavesColors = {
     projector: "#c62828",
   }),
 
+  /** “Merger only” badge fill: neutral, since the SNR does not apply. */
+  chirpMergerOnlyColorProperty: new ProfileColorProperty(GravitationalWavesNamespace, "chirpMergerOnly", {
+    default: "#616161",
+    projector: "#616161",
+  }),
+
   /** Text on detection badges (on saturated fills). */
   chirpBadgeTextColorProperty: new ProfileColorProperty(GravitationalWavesNamespace, "chirpBadgeText", {
     default: "#ffffff",

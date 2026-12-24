@@ -21,6 +21,9 @@ const { numberArray, writeGeneratedModule } = await import("./data/emit.js");
 const GENERATED = "src/common/data/generated";
 const EVENT_LIMIT_BYTES = 60_000;
 
+/** Highest frequency kept in the H1 ASD overlay (Hz). */
+const ASD_MAX_FREQUENCY_HZ = 1600;
+
 function toCatalog(spec: EventSpec): CatalogEvent {
   return {
     id: spec.id,
@@ -84,7 +87,9 @@ async function build(): Promise<void> {
     throw new Error("Expected Welch ASD for GW150914 H1");
   }
   const { f: welchF, asd: welchAsd } = gw150914.h1Welch;
-  const grid = logGrid(10, 2000, 200);
+  // The 4 kHz GWOSC files are low-pass filtered before resampling, so the measured ASD
+  // plunges above ≈ 1.7 kHz for reasons unrelated to the detector. Leave that part out.
+  const grid = logGrid(10, 2000, 200).filter((frequency) => frequency <= ASD_MAX_FREQUENCY_HZ);
   const asdOnGrid = Float64Array.from({ length: grid.length }, (_, i) => interpolate(welchF, welchAsd, grid[i] ?? 0));
 
   // Sanity: minimum ASD in 100–300 Hz should be ~(5–10)×10^{-24}.
@@ -104,7 +109,7 @@ async function build(): Promise<void> {
 
   writeGeneratedModule(
     `${GENERATED}/ligoAsd.ts`,
-    "LIGO Hanford ASD measured from 32 s around GW150914 (Welch, log grid 10 Hz–2 kHz).",
+    "LIGO Hanford ASD measured from 32 s around GW150914 (Welch, log grid 10 Hz–1.6 kHz).",
     `import type { LigoAsdCurve } from "../dataTypes.js";\n\nexport const LIGO_H1_ASD: LigoAsdCurve = {\n  f: ${numberArray([...grid])},\n  asd: ${numberArray([...asdOnGrid])},\n};`,
   );
 

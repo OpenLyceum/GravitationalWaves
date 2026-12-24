@@ -5,7 +5,7 @@
  * and a draggable true-source star.
  */
 import { DerivedProperty, Multilink, Property, type TReadOnlyProperty } from "scenerystack/axon";
-import { Bounds2, roundSymmetric, toFixed, type Vector2 } from "scenerystack/dot";
+import { Bounds2, roundSymmetric, toFixed, Vector2 } from "scenerystack/dot";
 import { Shape } from "scenerystack/kite";
 import { ModelViewTransform2, StringUtils } from "scenerystack/phetcommon";
 import {
@@ -21,10 +21,17 @@ import {
   Text,
   VBox,
 } from "scenerystack/scenery";
+import { AccessibleDraggableOptions } from "scenerystack/scenery-phet";
 import { Panel } from "scenerystack/sun";
 import { COASTLINES } from "../../common/data/generated/coastlines.js";
 import { DETECTOR_IDS, DETECTOR_SITES } from "../../common/model/DetectorNetwork.js";
-import { delayRing, SKY_GRID_HEIGHT, SKY_GRID_STEP_DEG, SKY_GRID_WIDTH } from "../../common/model/SkyLocalization.js";
+import {
+  delayRing,
+  FULL_SKY_DEG2,
+  SKY_GRID_HEIGHT,
+  SKY_GRID_STEP_DEG,
+  SKY_GRID_WIDTH,
+} from "../../common/model/SkyLocalization.js";
 import { LABEL_FONT, SMALL_FONT, TITLE_FONT } from "../../common/view/GravitationalWavesFonts.js";
 import GravitationalWavesColors from "../../GravitationalWavesColors.js";
 import {
@@ -35,6 +42,7 @@ import {
   NETWORK_SOURCE_SHIFT_DRAG_DELTA_DEG,
   NETWORK_TRACE_END_S,
   NETWORK_TRACE_START_S,
+  NETWORK_WHOLE_SKY_FRACTION,
 } from "../../GravitationalWavesConstants.js";
 import { StringManager } from "../../i18n/StringManager.js";
 import { type NetworkModel, networkDetector, SKY_BOUNDS } from "../model/NetworkModel.js";
@@ -46,6 +54,9 @@ const MAP_TOP = 36;
 const ARM_LENGTH_PX = 10;
 
 const MAP_VIEW_BOUNDS = new Bounds2(MAP_LEFT, MAP_TOP, MAP_LEFT + NETWORK_MAP_WIDTH, MAP_TOP + NETWORK_MAP_HEIGHT);
+
+/** Keyboard steps in degrees along both axes; only the vertical direction flips. */
+const KEYBOARD_TRANSFORM = ModelViewTransform2.createOffsetXYScaleMapping(Vector2.ZERO, 1, -1);
 
 /** Lon (−180..180) / lat (−90..90) → map pixels (north at top). */
 const MAP_TRANSFORM = ModelViewTransform2.createRectangleInvertedYMapping(SKY_BOUNDS, MAP_VIEW_BOUNDS);
@@ -257,39 +268,56 @@ export class SkyMapNode extends Node {
 
     // Outline only, so a small 90 % region under the source stays visible.
     this.star = new Path(starShape(9), {
+      ...AccessibleDraggableOptions,
       stroke: GravitationalWavesColors.networkTruthColorProperty,
       lineWidth: 2,
       mouseArea: starShape(9).bounds.dilated(4),
       touchArea: starShape(9).bounds.dilated(8),
       cursor: "pointer",
-      tagName: "div",
-      focusable: true,
       focusHighlight: Shape.circle(0, 0, 14),
       accessibleName: a11y.controls.sourcePositionStringProperty,
       accessibleHelpText: positionDescriptionProperty,
     });
+
+    const announcePosition = () => {
+      const { area90 } = model.skyMapProperty.value;
+      const wholeSky = area90 >= NETWORK_WHOLE_SKY_FRACTION * FULL_SKY_DEG2;
+      const pattern = wholeSky
+        ? a11y.responses.sourceMovedWholeSkyStringProperty
+        : a11y.responses.sourceMovedStringProperty;
+      this.star.addAccessibleObjectResponse(
+        StringUtils.fillIn(pattern.value, { position: positionDescriptionProperty.value, area: toFixed(area90, 0) }),
+      );
+    };
 
     this.skyBoundsProperty = new Property(SKY_BOUNDS);
     const dragListener = new DragListener({
       positionProperty: model.sourcePositionProperty,
       transform: MAP_TRANSFORM,
       dragBoundsProperty: this.skyBoundsProperty,
+      end: announcePosition,
     });
     this.star.addInputListener(dragListener);
 
     const keyboardDragListener = new KeyboardDragListener({
       positionProperty: model.sourcePositionProperty,
-      transform: MAP_TRANSFORM,
+      transform: KEYBOARD_TRANSFORM,
       dragBoundsProperty: this.skyBoundsProperty,
       dragDelta: NETWORK_SOURCE_DRAG_DELTA_DEG,
       shiftDragDelta: NETWORK_SOURCE_SHIFT_DRAG_DELTA_DEG,
+      end: announcePosition,
     });
     this.star.addInputListener(keyboardDragListener);
 
     const mapPress = new PressListener({
       press: (event) => {
+        // While the true position is hidden, a click must not silently move the source.
+        if (!model.showTruthProperty.value) {
+          return;
+        }
         const local = this.globalToLocalPoint(event.pointer.point);
         model.sourcePositionProperty.value = MAP_TRANSFORM.viewToModelPosition(local);
+        announcePosition();
       },
     });
     ocean.addInputListener(mapPress);
@@ -389,6 +417,7 @@ export class SkyMapNode extends Node {
       (pos, known, show) => {
         this.star.center = MAP_TRANSFORM.modelToViewPosition(pos);
         this.star.visible = known && show;
+        ocean.cursor = show ? "crosshair" : null;
       },
     );
 
@@ -471,7 +500,8 @@ export class SkyMapNode extends Node {
       }
     }
     ctx.putImageData(img, 0, 0);
-    this.heatImage.image = this.heatCanvas;
+    // Same canvas, new pixels: assigning it again would be ignored.
+    this.heatImage.invalidateImage();
   }
 
   private rebuildRings(model: NetworkModel, strings: ReturnType<StringManager["getNetworkStrings"]>): void {

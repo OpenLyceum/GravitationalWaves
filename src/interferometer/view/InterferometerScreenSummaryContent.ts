@@ -24,16 +24,22 @@ export class InterferometerScreenSummaryContent extends ScreenSummaryContent {
         model.thetaProperty,
         model.detectorResponseProperty,
         model.laserPowerProperty,
+        model.seismicEnabledProperty,
+        model.thermalEnabledProperty,
+        model.shotEnabledProperty,
         a11y.currentDetailsStringProperty,
+        a11y.cavitiesOnStringProperty,
+        a11y.cavitiesOffStringProperty,
+        a11y.noNoiseSourceStringProperty,
       ],
-      (arm, fp, theta, response, _power, pattern) => {
+      (arm, fp, theta, response, _power, _seismic, _thermal, _shot, pattern, on, off, noNoise) => {
         const best = model.bestSensitivity();
         return StringUtils.fillIn(pattern, {
           arm: toFixed(arm, 1),
-          fp: fp ? "on" : "off",
+          fp: fp ? on : off,
           theta: toFixed(theta, 0),
           response: toFixed(response, 3),
-          best: formatScientific(best.asd, 1),
+          best: best ? formatScientific(best.asd, 1) : noNoise,
         });
       },
     );

@@ -24,7 +24,7 @@ const gravitationalWavesQueryParameters = QueryStringMachine.getAll({
    * Source the Chirp screen opens on (and returns to on Reset All): `custom`
    * for the adjustable model binary, or a bundled GWOSC event id (GW150914,
    * GW170814, GW170817, GW190521, GW200129_065458). A teacher can share a link
-   * that lands directly on real detector data, e.g. the first detection or the
+   * that lands directly on real strain data (strain plot and spectrogram), e.g. the first detection or the
    * neutron-star merger, instead of asking students to find it in the menu.
    */
   chirpEvent: {
@@ -38,7 +38,8 @@ const gravitationalWavesQueryParameters = QueryStringMachine.getAll({
    * Whether the Network screen's sky map starts with the true source position
    * revealed. On by default. Set it to false for a localization exercise:
    * students place the source from arrival delays and the credible region alone,
-   * then tick "Show true position" to check their answer.
+   * then tick "Show true position" to check their answer. While it is hidden, the
+   * readouts that depend on it are hidden too, and clicks on the map do not move it.
    */
   showTrueSource: {
     type: "boolean",

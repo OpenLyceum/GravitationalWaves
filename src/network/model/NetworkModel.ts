@@ -123,6 +123,9 @@ export class NetworkModel implements TModel {
   public readonly showRingsProperty: BooleanProperty;
   public readonly showTruthProperty: BooleanProperty;
 
+  /** Preset that an edit has just replaced with a simulated source; null otherwise. */
+  public readonly replacedPresetProperty: Property<NetworkPresetId | null>;
+
   /** False for a preset whose true position is not known (GW150914). */
   public readonly truthKnownProperty: BooleanProperty;
   public readonly readingsProperty: Property<readonly DetectorReading[]>;
@@ -130,7 +133,7 @@ export class NetworkModel implements TModel {
   public readonly skyMapProperty: Property<SkyMap>;
   /** Angle between the true position and the most probable direction (degrees); null if unknown. */
   public readonly pointingErrorProperty: Property<number | null>;
-  /** Published 90 % area for the selected preset (deg²); null for a custom source. */
+  /** Published 90 % area (deg²); null for a custom source or when some of the event's detectors are off. */
   public readonly publishedAreaProperty: Property<number | null>;
 
   /** Trace time axis (s, relative to geocentre merger) and one normalized trace per reading. */
@@ -141,6 +144,7 @@ export class NetworkModel implements TModel {
   public readonly playheadProperty: NumberProperty;
 
   private applyingSource = false;
+  private replacingPreset = false;
   private readonly unlinkAll: () => void;
 
   /** @param showTruth - initial (and reset) state of "Show true position" */
@@ -162,6 +166,7 @@ export class NetworkModel implements TModel {
     this.showRingsProperty = new BooleanProperty(true);
     this.showTruthProperty = new BooleanProperty(showTruth);
 
+    this.replacedPresetProperty = new Property<NetworkPresetId | null>(null);
     this.truthKnownProperty = new BooleanProperty(true);
     this.readingsProperty = new Property<readonly DetectorReading[]>([]);
     this.pairsProperty = new Property<readonly DetectorPair[]>([]);
@@ -180,7 +185,9 @@ export class NetworkModel implements TModel {
     const onSource = (id: NetworkSourceId) => this.applySource(id);
     this.sourceProperty.lazyLink(onSource);
 
-    // Any edit of the source or the network while a preset is shown returns to "custom".
+    // Any edit of the source or the network while a preset is shown returns to "custom",
+    // except switching the event's own detectors off or on: the others measured what they
+    // measured, so "what did Virgo add?" compares the same event data.
     const onUserEdit = () => {
       if (this.applyingSource) {
         return;
@@ -190,7 +197,18 @@ export class NetworkModel implements TModel {
       if (this.sourceProperty.value === "custom") {
         this.recompute();
       } else {
+        this.replacedPresetProperty.value = this.sourceProperty.value;
+        this.replacingPreset = true;
         this.sourceProperty.value = "custom";
+        this.replacingPreset = false;
+      }
+    };
+    const onDetectorEdit = () => {
+      const preset = this.preset;
+      if (!this.applyingSource && preset && this.enabledDetectors().every((id) => preset.detectors.includes(id))) {
+        this.recompute();
+      } else {
+        onUserEdit();
       }
     };
     const inputs = [
@@ -198,10 +216,12 @@ export class NetworkModel implements TModel {
       this.networkSnrProperty,
       this.measurementNoiseProperty,
       this.noiseSeedProperty,
-      ...DETECTOR_IDS.map((id) => this.detectorEnabledProperties[id]),
     ];
     for (const property of inputs) {
       property.lazyLink(onUserEdit);
+    }
+    for (const id of DETECTOR_IDS) {
+      this.detectorEnabledProperties[id].lazyLink(onDetectorEdit);
     }
 
     const updatePlayhead = (time: number) => {
@@ -215,6 +235,9 @@ export class NetworkModel implements TModel {
       this.sourceProperty.unlink(onSource);
       for (const property of inputs) {
         property.unlink(onUserEdit);
+      }
+      for (const id of DETECTOR_IDS) {
+        this.detectorEnabledProperties[id].unlink(onDetectorEdit);
       }
       this.timer.timeProperty.unlink(updatePlayhead);
     };
@@ -255,6 +278,7 @@ export class NetworkModel implements TModel {
     this.applyingSource = true;
     this.timer.reset();
     this.sourceProperty.reset();
+    this.replacedPresetProperty.reset();
     this.sourcePositionProperty.reset();
     for (const id of DETECTOR_IDS) {
       this.detectorEnabledProperties[id].reset();
@@ -280,6 +304,7 @@ export class NetworkModel implements TModel {
     this.noiseSeedProperty.dispose();
     this.showRingsProperty.dispose();
     this.showTruthProperty.dispose();
+    this.replacedPresetProperty.dispose();
     this.truthKnownProperty.dispose();
     this.readingsProperty.dispose();
     this.pairsProperty.dispose();
@@ -294,6 +319,9 @@ export class NetworkModel implements TModel {
   private applySource(id: NetworkSourceId): void {
     if (this.applyingSource) {
       return;
+    }
+    if (!this.replacingPreset) {
+      this.replacedPresetProperty.value = null;
     }
     const preset = this.presets.find((candidate) => candidate.id === id);
     if (preset) {
@@ -387,7 +415,7 @@ export class NetworkModel implements TModel {
     this.skyMapProperty.value = map;
     this.pointingErrorProperty.value =
       truthKnown && readings.length > 0 ? angularSeparation(lon, lat, map.peakLon, map.peakLat) / DEG : null;
-    this.publishedAreaProperty.value = preset ? preset.publishedArea90 : null;
+    this.publishedAreaProperty.value = preset && ids.length === preset.detectors.length ? preset.publishedArea90 : null;
     // Without a known position, draw the traces for the most probable direction.
     const traceLon = truthKnown ? lon : map.peakLon;
     const traceLat = truthKnown ? lat : map.peakLat;

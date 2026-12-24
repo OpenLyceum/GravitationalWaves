@@ -1,9 +1,13 @@
 import { Vector2 } from "scenerystack/dot";
+import { type Node, Text } from "scenerystack/scenery";
 import { describe, expect, it } from "vitest";
 import { loadEvent } from "../src/common/data/eventLibrary.js";
 import { NETWORK_SNR_DEFAULT } from "../src/GravitationalWavesConstants.js";
 import { NetworkModel } from "../src/network/model/NetworkModel.js";
 import { GW150914_MEASURED_DELAY } from "../src/network/model/networkPresets.js";
+import { NetworkReadoutsPanel } from "../src/network/view/NetworkReadoutsPanel.js";
+import { NetworkScreenSummaryContent } from "../src/network/view/NetworkScreenSummaryContent.js";
+import { currentDetails } from "./helpers/screenSummary.js";
 
 describe("NetworkModel", () => {
   it("starts with the true source hidden when ?showTrueSource=false, and reset keeps it hidden", () => {
@@ -151,5 +155,56 @@ describe("NetworkModel", () => {
     }
     expect(best).toBeLessThan(0); // sign-inverted: the sites' arms are rotated by ≈ 90°
     expect(bestLag / fs).toBeCloseTo(GW150914_MEASURED_DELAY, 3);
+  });
+
+  it("keeps the event's measurements when its detectors are switched off and on", () => {
+    const model = new NetworkModel();
+    model.sourceProperty.value = "GW170817";
+    const before = model.readingsProperty.value;
+    const areaWithVirgo = model.skyMapProperty.value.area90;
+    model.detectorEnabledProperties.V1.value = false;
+    expect(model.sourceProperty.value).toBe("GW170817");
+    expect(model.readingsProperty.value).toEqual(before.filter((reading) => reading.id !== "V1"));
+    expect(model.skyMapProperty.value.area90).toBeGreaterThan(areaWithVirgo);
+    expect(model.publishedAreaProperty.value).toBeNull();
+    model.detectorEnabledProperties.V1.value = true;
+    expect(model.readingsProperty.value).toEqual(before);
+    expect(model.publishedAreaProperty.value).toBe(28);
+    expect(model.replacedPresetProperty.value).toBeNull();
+    model.dispose();
+  });
+
+  it("records which event a simulated source replaced until a source is chosen", () => {
+    const model = new NetworkModel();
+    model.sourceProperty.value = "GW150914";
+    model.detectorEnabledProperties.K1.value = true;
+    expect(model.sourceProperty.value).toBe("custom");
+    expect(model.replacedPresetProperty.value).toBe("GW150914");
+    model.sourceProperty.value = "GW170814";
+    expect(model.replacedPresetProperty.value).toBeNull();
+    model.networkSnrProperty.value = 30;
+    expect(model.replacedPresetProperty.value).toBe("GW170814");
+    model.reset();
+    expect(model.replacedPresetProperty.value).toBeNull();
+    model.dispose();
+  });
+
+  it("does not reveal a hidden source in the readouts or the screen summary", () => {
+    const model = new NetworkModel(false);
+    model.detectorEnabledProperties.V1.value = true;
+    const summary = new NetworkScreenSummaryContent(model);
+    const readouts = new NetworkReadoutsPanel(model);
+    const texts = (node: Node): string[] => [
+      ...(node.visible && node instanceof Text ? [node.string] : []),
+      ...(node.visible ? node.children.flatMap(texts) : []),
+    ];
+    expect(currentDetails(summary)).toContain("unknown relative to");
+    expect(texts(readouts).join(" ")).not.toContain("Best estimate is");
+    model.showTruthProperty.value = true;
+    expect(currentDetails(summary)).not.toContain("unknown relative to");
+    expect(texts(readouts).join(" ")).toContain("Best estimate is");
+    summary.dispose();
+    readouts.dispose();
+    model.dispose();
   });
 });

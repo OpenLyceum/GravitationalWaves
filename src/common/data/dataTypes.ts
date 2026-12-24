@@ -8,6 +8,12 @@
 /** Sample rate of every bundled strain window after decimation (Hz). */
 export const EVENT_SAMPLE_RATE = 2048;
 
+/** Highest frequency kept in the bundled strain (Hz). */
+export const EVENT_BAND_HIGH_HZ = 350;
+
+/** Lowest frequency kept in the bundled strain (Hz; 35 Hz for GW170817). */
+export const EVENT_BAND_LOW_HZ = 30;
+
 /** One interferometer's whitened, band-passed, decimated strain window. */
 export type DetectorStrain = {
   /** Samples per second after decimation (2048 Hz). */

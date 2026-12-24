@@ -7,6 +7,7 @@
 
 import { gunzipSync } from "node:zlib";
 import type { DetectorStrain, EventStrainData } from "../../src/common/data/dataTypes.js";
+import { EVENT_BAND_HIGH_HZ } from "../../src/common/data/dataTypes.js";
 import { bandPass, decimate, quantizeInt16, welchAsd, whiten } from "./dsp.js";
 import { fetchBinary } from "./fetchCache.js";
 
@@ -30,7 +31,6 @@ const TARGET_RATE = 2048;
 const WINDOW_SECONDS = 1.5;
 const POST_MERGER_DEFAULT = 0.1;
 const POST_MERGER_WIDE = 0.2;
-const BAND_HIGH_HZ = 350;
 
 /** Parse GPS start time from a GWOSC filename …-START-DURATION.txt.gz */
 function parseStartGps(url: string): number {
@@ -122,7 +122,7 @@ function condition(
 ): { series: Float64Array; welch: { f: Float64Array; asd: Float64Array } } {
   const welch = welchAsd(raw, SAMPLE_RATE, 4);
   let series = whiten(raw, SAMPLE_RATE, welch.f, welch.asd, 0.1);
-  series = bandPass(series, SAMPLE_RATE, bandLowHz, BAND_HIGH_HZ, 5);
+  series = bandPass(series, SAMPLE_RATE, bandLowHz, EVENT_BAND_HIGH_HZ, 5);
   return { series, welch };
 }
 

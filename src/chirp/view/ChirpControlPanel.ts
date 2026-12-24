@@ -96,7 +96,11 @@ export class ChirpControlPanel extends GravitationalWavesPanel {
       maxWidth: CHIRP_PANEL_WIDTH - 28,
     });
 
-    const credit = new Text(strings.gwoscCreditStringProperty, {
+    const creditProperty = new DerivedProperty(
+      [model.eventOverlayProperty, strings.gwoscCreditStringProperty, strings.simulatedCreditStringProperty],
+      (overlay, gwosc, simulated) => (overlay ? gwosc : simulated),
+    );
+    const credit = new Text(creditProperty, {
       font: SMALL_FONT,
       fill: GravitationalWavesColors.mutedTextColorProperty,
       maxWidth: CHIRP_PANEL_WIDTH - 28,
@@ -208,6 +212,7 @@ export class ChirpControlPanel extends GravitationalWavesPanel {
       // Panel.dispose() does not dispose content; ComboBox / NumberControl link to model and strings.
       content.disposeSubtree();
       distance.dispose();
+      creditProperty.dispose();
       for (const item of comboItems) {
         if (item.value !== "custom") {
           (item.accessibleName as { dispose?: () => void }).dispose?.();

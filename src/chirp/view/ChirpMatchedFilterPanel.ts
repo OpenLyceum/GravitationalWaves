@@ -3,10 +3,10 @@
  *
  * Template mass sliders, recovered-SNR bar, scan button + SNR-vs-ℳ′ plot.
  */
-import { Multilink } from "scenerystack/axon";
+import { DerivedProperty, Multilink } from "scenerystack/axon";
 import { toFixed } from "scenerystack/dot";
 import { StringUtils } from "scenerystack/phetcommon";
-import { Rectangle, Text, VBox } from "scenerystack/scenery";
+import { HBox, Rectangle, RichText, Text, VBox } from "scenerystack/scenery";
 import { NumberControl } from "scenerystack/scenery-phet";
 import { RectangularPushButton } from "scenerystack/sun";
 import { Utterance } from "scenerystack/utterance-queue";
@@ -90,13 +90,27 @@ export class ChirpMatchedFilterPanel extends GravitationalWavesPanel {
       }),
       listener: () => {
         model.scanTemplates();
-        scanChart.update(model.snrScanProperty.value, model.chirpMassProperty.value);
         scanUtterance.alert = StringUtils.fillIn(a11y.responses.templatesScannedStringProperty.value, {
-          snr: toFixed(model.recoveredSnrProperty.value, 1),
+          snr: toFixed(model.snrScanProperty.value.peakSnr, 1),
+          mass: toFixed(model.snrScanProperty.value.peakMc, 2),
         });
         scanButton.addAccessibleContextResponse(scanUtterance);
       },
       accessibleName: a11y.controls.scanTemplatesStringProperty,
+      enabledProperty: model.snrAppliesProperty,
+    });
+
+    const scanResultProperty = new DerivedProperty(
+      [model.snrScanProperty, strings.scanResultStringProperty],
+      (scan, pattern) =>
+        scan.peakSnr > 0
+          ? StringUtils.fillIn(pattern, { mass: toFixed(scan.peakMc, 2), snr: toFixed(scan.peakSnr, 1) })
+          : "",
+    );
+    const scanResult = new RichText(scanResultProperty, {
+      font: SMALL_FONT,
+      fill: GravitationalWavesColors.textColorProperty,
+      maxWidth: 150,
     });
 
     const note = new Text(strings.matchNoteStringProperty, {
@@ -108,7 +122,15 @@ export class ChirpMatchedFilterPanel extends GravitationalWavesPanel {
     const content = new VBox({
       spacing: 4,
       align: "left",
-      children: [title, templateM1Control, templateM2Control, bar, scanButton, scanChart, note],
+      children: [
+        title,
+        templateM1Control,
+        templateM2Control,
+        bar,
+        new HBox({ spacing: 8, children: [scanButton, scanResult] }),
+        scanChart,
+        note,
+      ],
     });
 
     // Never set maxWidth on the Panel — Scenery would scale the whole panel.
@@ -136,6 +158,7 @@ export class ChirpMatchedFilterPanel extends GravitationalWavesPanel {
       scanLink.dispose();
       // Panel.dispose() does not dispose content; NumberControl / Text link to model and strings.
       content.disposeSubtree();
+      scanResultProperty.dispose();
     };
   }
 

@@ -73,6 +73,8 @@
     "legendTotal": "Total",
     "sensitiveBand": "Bande la plus sensible",
     "bestSensitivity": "Meilleure sensibilité ≈ {{value}} à {{freq}} Hz",
+    "exaggerationNote": "Mouvement des miroirs et luminosité de sortie exagérés",
+    "noNoiseSource": "Aucune source de bruit sélectionnée",
     "controlsTitle": "Commandes",
     "readoutsTitle": "Lectures"
   },
@@ -81,19 +83,23 @@
     "custom": "Personnalisé",
     "eventOption": "{{name}} · {{catalog}} · {{distance}} Mpc",
     "gwoscCredit": "Données : GWOSC, LIGO/Virgo/KAGRA, CC BY 4.0",
+    "simulatedCredit": "Données : simulées",
     "mass1": "Masse 1",
     "mass2": "Masse 2",
     "massPattern": "{{value}} M☉",
     "distance": "Distance",
     "distancePattern": "{{value}} Mpc",
     "waveformTitle": "Déformation h(t)  [10⁻²¹]",
+    "eventWaveformTitle": "Déformation blanchie normalisée · modèle ajusté en temps et en phase",
+    "loadingEvent": "Chargement des données de l’événement…",
+    "eventLoadFailed": "Impossible de charger les données de l’événement ; seul le modèle est affiché",
     "waveformXAxis": "temps avant la fusion (s)",
-    "shapeOnly": "forme seulement",
     "showL1": "Afficher L1",
-    "whitenedTitle": "Sortie blanchie du détecteur d(t)",
+    "whitenedTitle": "Sortie simulée du détecteur d(t), blanchie",
     "showHiddenSignal": "Signal caché",
     "showTemplate": "Modèle",
-    "spectrogramTitle": "Spectrogramme",
+    "spectrogramTitle": "Spectrogramme (simulé)",
+    "spectrogramEventTitle": "Spectrogramme (données de Hanford)",
     "spectrogramFreqAxis": "Fréquence (Hz)",
     "spectrogramKey": "faible → fort",
     "showFrequencyTrack": "Modèle f(t)",
@@ -108,10 +114,13 @@
     "optimalSnrValue": "{{value}}",
     "recoveredSnr": "SNR récupérée",
     "recoveredSnrValue": "{{value}}",
+    "snrNotAvailable": "—",
     "catalogSnr": "SNR réseau du catalogue {{value}}",
     "snrNote": "Le détecteur jouet est plus sensible que LIGO en 2015",
     "detected": "Détecté !",
     "belowThreshold": "Sous le seuil",
+    "mergerOnly": "Fusion seule",
+    "mergerOnlyNote": "La spirale se termine sous {{cutoff}} Hz. La SNR de ce modèle ne couvre que la spirale : elle n’a donc pas de valeur ici.",
     "matchedFilterTitle": "Filtre adapté",
     "templateMass1": "Modèle m₁′",
     "templateMass2": "Modèle m₂′",
@@ -121,6 +130,7 @@
     "snrScanTitle": "SNR selon la masse de chirp du modèle",
     "snrScanXAxis": "ℳ′ (M☉)",
     "snrScanYAxis": "SNR",
+    "scanResult": "Meilleur : {{mass}} M☉, SNR {{snr}}",
     "matchNote": "La phase révèle la masse de chirp, pas les masses individuelles.",
     "controlsTitle": "Commandes"
   },
@@ -145,6 +155,7 @@
     "presetGW170814": "GW170814 (première avec Virgo)",
     "presetGW170817": "GW170817 (étoiles à neutrons)",
     "presetInfo": "{{date}} · {{detectors}}",
+    "eventReplaced": "Une source simulée a remplacé {{event}}",
     "detectorH1": "H1 · LIGO Hanford",
     "detectorL1": "L1 · LIGO Livingston",
     "detectorV1": "V1 · Virgo",
@@ -210,6 +221,9 @@
         "interactionHint": "Changez la longueur des bras ou la puissance laser et observez la courbe de sensibilité, ou appuyez sur Angle mort pour annuler la réponse d’antenne."
       },
       "currentDetails": "Longueur des bras {{arm}} km, Fabry–Pérot {{fp}}, θ {{theta}}°, réponse {{response}}, meilleure sensibilité {{best}}.",
+      "cavitiesOn": "activées",
+      "cavitiesOff": "désactivées",
+      "noNoiseSource": "non définie, car aucune source de bruit n’est sélectionnée",
       "controls": {
         "armLength": "Longueur des bras",
         "fabryPerot": "Cavités Fabry–Pérot",
@@ -233,11 +247,12 @@
     },
     "chirp": {
       "screenSummary": {
-        "playArea": "Les graphiques montrent la déformation du chirp, la sortie blanchie du détecteur avec bruit et un spectrogramme. Des événements GWOSC réels peuvent être superposés.",
+        "playArea": "Les graphiques montrent la déformation du chirp, la sortie simulée et blanchie du détecteur avec bruit et un spectrogramme. Quand un événement réel est choisi, le graphique de déformation et le spectrogramme montrent les données GWOSC, avec le modèle ajusté en temps et en phase.",
         "controlArea": "Les commandes fixent les masses et la distance, les modèles du filtre adapté, les options d’affichage, la lecture et Tout réinitialiser.",
         "interactionHint": "Choisissez un événement du catalogue ou ajustez les masses, puis balayez les modèles pour voir comment la masse de chirp fixe l’accord."
       },
       "currentDetails": "Source {{source}}, ℳ {{chirpMass}} M☉, SNR optimale {{optimalSnr}}, SNR récupérée {{recoveredSnr}}.",
+      "currentDetailsMergerOnly": "Source {{source}}, ℳ {{chirpMass}} M☉. La spirale se termine sous {{cutoff}} Hz : ce modèle ne donne donc pas de SNR pour la fusion.",
       "controls": {
         "source": "Source du signal",
         "mass1": "Masse primaire",
@@ -258,7 +273,7 @@
       "responses": {
         "sourceSelected": "Source du signal réglée sur {{source}}.",
         "newNoiseDrawn": "Nouveau bruit du détecteur généré.",
-        "templatesScanned": "Balayage des modèles terminé. SNR récupérée : {{snr}}."
+        "templatesScanned": "Balayage des modèles terminé. Meilleure SNR : {{snr}}, pour une masse de chirp de {{mass}} masses solaires."
       }
     },
     "network": {
@@ -291,7 +306,10 @@
         "sourceSelected": "Source du réseau réglée sur {{source}}.",
         "newNoiseDrawn": "Nouveau bruit de mesure généré.",
         "ringsShown": "Anneaux à délai égal affichés.",
-        "ringsHidden": "Anneaux à délai égal masqués."
+        "ringsHidden": "Anneaux à délai égal masqués.",
+        "eventReplaced": "Une source simulée a remplacé {{event}}. Sa position, ses délais et ses rapports signal sur bruit ne sont plus ceux de l’événement.",
+        "sourceMoved": "Source à {{position}}. Aire à 90 % : {{area}} degrés carrés.",
+        "sourceMovedWholeSky": "Source à {{position}}. La région à 90 % couvre tout le ciel."
       }
     }
   },

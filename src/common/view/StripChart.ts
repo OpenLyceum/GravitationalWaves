@@ -129,9 +129,10 @@ export class StripChart extends Node {
     this.children = children;
   }
 
-  /** Redraw from the newest sample at the right edge. */
+  /** Redraw with the newest sample at the right edge and a fixed time scale while the window fills. */
   public update(): void {
-    const count = Math.min(this.windowSamples(), this.buffer.length);
+    const windowSamples = Math.max(2, this.windowSamples());
+    const count = Math.min(windowSamples, this.buffer.length);
     if (count < 2) {
       this.trace.shape = null;
       return;
@@ -143,7 +144,7 @@ export class StripChart extends Node {
     }
     const shape = new Shape();
     for (let age = count - 1; age >= 0; age--) {
-      const x = ((count - 1 - age) / (count - 1)) * this.plotWidth;
+      const x = (1 - age / (windowSamples - 1)) * this.plotWidth;
       const y = this.plotHeight / 2 - (this.buffer.atAge(age) / span) * (this.plotHeight * 0.45);
       if (age === count - 1) {
         shape.moveTo(x, y);

@@ -33,6 +33,7 @@ Physics and data provenance: [`doc/model.md`](doc/model.md). Architecture: [`doc
 | `src/common/model/NoiseModel.ts` | Toy seismic / thermal / shot ASD |
 | `src/common/model/Chirp.ts` | Inspiral + merger/ringdown waveform |
 | `src/common/model/MatchedFilter.ts` | SPA amplitude, optimal SNR, match, SNR scan |
+| `src/common/model/fitWaveform.ts` | Time and phase fit of the model to real event strain |
 | `src/common/model/whiten.ts` | Whitened strain approx. and seeded noise |
 | `src/common/model/DetectorNetwork.ts` | Detector sites (LALSuite), arrival delays, network antenna pattern, GMST |
 | `src/common/model/SkyLocalization.ts` | Timing + amplitude sky posterior, credible areas, delay rings |
@@ -72,6 +73,7 @@ Physics and data provenance: [`doc/model.md`](doc/model.md). Architecture: [`doc
 - Mass guards in `ChirpModel` write only the *other* mass Property (raising m₂ above m₁ pushes m₁ up) to avoid reentrant sets.
 - Position empty-at-construction `Path`/`Line` nodes with `x`/`y`, not `left`/`top` (empty bounds swallow the offset).
 - `match()` normalizes signal and template over their own ISCO bands; the overlap runs to the smaller ISCO.
+  `snrScan` returns an unevenly spaced grid (denser at the peak); read `peakMc` / `peakSnr` for the result.
   Keep `tests/matchedFilter.test.ts` "full-range scan peaks at the true chirp mass" passing.
 - Model SNRs use `ORIENTATION_FACTOR = 0.4` (rms sky/orientation average); the toy noise is more sensitive than O1,
   so model SNRs for presets run above the catalog values by design.

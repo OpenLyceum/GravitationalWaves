@@ -11,7 +11,7 @@ import { GridBox, HBox, Line, Node, Rectangle, RichText, Text, VBox } from "scen
 import { GravitationalWavesPanel } from "../../common/GravitationalWavesPanel.js";
 import { LABEL_FONT, SMALL_FONT, TITLE_FONT, VALUE_FONT } from "../../common/view/GravitationalWavesFonts.js";
 import GravitationalWavesColors from "../../GravitationalWavesColors.js";
-import { CHIRP_DETECTION_SNR, CHIRP_READOUTS_WIDTH } from "../../GravitationalWavesConstants.js";
+import { CHIRP_DETECTION_SNR, CHIRP_F_LOW, CHIRP_READOUTS_WIDTH } from "../../GravitationalWavesConstants.js";
 import { StringManager } from "../../i18n/StringManager.js";
 import type { ChirpModel } from "../model/ChirpModel.js";
 
@@ -53,12 +53,24 @@ export class ChirpReadoutsPanel extends GravitationalWavesPanel {
       (f, pattern) => StringUtils.fillIn(pattern, { value: toFixed(f, 1) }),
     );
     const optimalValueProperty = new DerivedProperty(
-      [model.optimalSnrProperty, strings.optimalSnrValueStringProperty],
-      (snr, pattern) => StringUtils.fillIn(pattern, { value: toFixed(snr, 1) }),
+      [
+        model.optimalSnrProperty,
+        model.snrAppliesProperty,
+        strings.optimalSnrValueStringProperty,
+        strings.snrNotAvailableStringProperty,
+      ],
+      (snr, applies, pattern, notAvailable) =>
+        applies ? StringUtils.fillIn(pattern, { value: toFixed(snr, 1) }) : notAvailable,
     );
     const recoveredValueProperty = new DerivedProperty(
-      [model.recoveredSnrProperty, strings.recoveredSnrValueStringProperty],
-      (snr, pattern) => StringUtils.fillIn(pattern, { value: toFixed(snr, 1) }),
+      [
+        model.recoveredSnrProperty,
+        model.snrAppliesProperty,
+        strings.recoveredSnrValueStringProperty,
+        strings.snrNotAvailableStringProperty,
+      ],
+      (snr, applies, pattern, notAvailable) =>
+        applies ? StringUtils.fillIn(pattern, { value: toFixed(snr, 1) }) : notAvailable,
     );
     const catalogValueProperty = new DerivedProperty(
       [model.catalogNetworkSnrProperty, strings.catalogSnrStringProperty],
@@ -123,10 +135,16 @@ export class ChirpReadoutsPanel extends GravitationalWavesPanel {
       fill: GravitationalWavesColors.mutedTextColorProperty,
       maxWidth: CHIRP_READOUTS_WIDTH - 28,
     });
-    const snrNote = new Text(strings.snrNoteStringProperty, {
+    // The sensitivity comparison only makes sense when the model gives an SNR at all.
+    const snrNoteProperty = new DerivedProperty(
+      [model.snrAppliesProperty, strings.snrNoteStringProperty, strings.mergerOnlyNoteStringProperty],
+      (applies, sensitivityNote, mergerPattern) =>
+        applies ? sensitivityNote : StringUtils.fillIn(mergerPattern, { cutoff: toFixed(CHIRP_F_LOW, 0) }),
+    );
+    const snrNote = new RichText(snrNoteProperty, {
       font: SMALL_FONT,
       fill: GravitationalWavesColors.mutedTextColorProperty,
-      maxWidth: CHIRP_READOUTS_WIDTH - 28,
+      lineWrap: CHIRP_READOUTS_WIDTH - 28,
     });
 
     const catalogBlock = new VBox({
@@ -148,14 +166,17 @@ export class ChirpReadoutsPanel extends GravitationalWavesPanel {
     const badgeLink = Multilink.multilink(
       [
         model.isDetectedProperty,
+        model.snrAppliesProperty,
         strings.detectedStringProperty,
         strings.belowThresholdStringProperty,
+        strings.mergerOnlyStringProperty,
         GravitationalWavesColors.chirpDetectedColorProperty,
         GravitationalWavesColors.chirpBelowThresholdColorProperty,
+        GravitationalWavesColors.chirpMergerOnlyColorProperty,
       ],
-      (detected, detectedStr, belowStr, detectedColor, belowColor) => {
-        badgeText.string = detected ? detectedStr : belowStr;
-        badgeBg.fill = detected ? detectedColor : belowColor;
+      (detected, applies, detectedStr, belowStr, mergerStr, detectedColor, belowColor, mergerColor) => {
+        badgeText.string = applies ? (detected ? detectedStr : belowStr) : mergerStr;
+        badgeBg.fill = applies ? (detected ? detectedColor : belowColor) : mergerColor;
         badgeBg.rectWidth = Math.max(48, badgeText.width + 14);
         badgeBg.rectHeight = Math.max(22, badgeText.height + 6);
         badgeText.center = badgeBg.center;
@@ -171,9 +192,13 @@ export class ChirpReadoutsPanel extends GravitationalWavesPanel {
           : GravitationalWavesColors.chirpSignalColorProperty.value;
     });
 
-    const catalogVisible = Multilink.multilink([model.catalogNetworkSnrProperty], (snr) => {
-      catalogBlock.visible = snr !== null;
-    });
+    const catalogVisible = Multilink.multilink(
+      [model.catalogNetworkSnrProperty, model.snrAppliesProperty],
+      (snr, applies) => {
+        catalogLine.visible = snr !== null;
+        catalogBlock.visible = snr !== null || !applies;
+      },
+    );
 
     this.disposePanel = () => {
       badgeLink.dispose();
@@ -187,6 +212,7 @@ export class ChirpReadoutsPanel extends GravitationalWavesPanel {
       optimalValueProperty.dispose();
       recoveredValueProperty.dispose();
       catalogValueProperty.dispose();
+      snrNoteProperty.dispose();
     };
   }
 

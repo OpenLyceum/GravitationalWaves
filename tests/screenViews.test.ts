@@ -5,9 +5,14 @@
  * "used `this` before `super()`" mistake that fails here before any browser run.
  */
 
+import { Vector2 } from "scenerystack/dot";
+import type { ModelViewTransform2 } from "scenerystack/phetcommon";
+import { Color, DragListener, Image, KeyboardDragListener, PressListener } from "scenerystack/scenery";
 import { describe, expect, it, vi } from "vitest";
 import { ChirpModel } from "../src/chirp/model/ChirpModel.js";
 import { ChirpScreenView } from "../src/chirp/view/ChirpScreenView.js";
+import { SpectrogramNode } from "../src/chirp/view/SpectrogramNode.js";
+import GravitationalWavesColors from "../src/GravitationalWavesColors.js";
 import { InterferometerModel } from "../src/interferometer/model/InterferometerModel.js";
 import { InterferometerScreenView } from "../src/interferometer/view/InterferometerScreenView.js";
 import { NetworkModel } from "../src/network/model/NetworkModel.js";
@@ -64,6 +69,67 @@ describe("ScreenViews construct", () => {
       traces.dispose();
       skyMap.dispose();
       model.dispose();
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("moves the source one degree per key press, and ignores map presses while it is hidden", () => {
+    const model = new NetworkModel(false);
+    const skyMap = new SkyMapNode(model);
+    const listeners = skyMap.children.flatMap((child) => child.inputListeners);
+    const keyboard = listeners.find((listener) => listener instanceof KeyboardDragListener)!;
+    const mapPress = listeners.find(
+      (listener) => listener instanceof PressListener && !(listener instanceof DragListener),
+    );
+    const delta = (keyboard as KeyboardDragListener).transform as ModelViewTransform2;
+    expect(delta.viewToModelDelta(new Vector2(1, -1))).toEqual(new Vector2(1, 1));
+    expect((keyboard as KeyboardDragListener).dragDelta).toBe(1);
+
+    const start = model.sourcePositionProperty.value;
+    const press = (mapPress as unknown as { _pressListener: (event: unknown) => void })._pressListener;
+    const event = { pointer: { point: new Vector2(400, 100) } };
+    press(event);
+    expect(model.sourcePositionProperty.value).toEqual(start);
+    model.showTruthProperty.value = true;
+    press(event);
+    expect(model.sourcePositionProperty.value).not.toEqual(start);
+    skyMap.dispose();
+    model.dispose();
+  });
+
+  it("refreshes the canvas images when the sky map or the spectrogram changes", () => {
+    const context = {
+      createImageData: (width: number, height: number) => ({ data: new Uint8ClampedArray(4 * width * height) }),
+      putImageData: () => undefined,
+      beginPath: () => undefined,
+      moveTo: () => undefined,
+      lineTo: () => undefined,
+      stroke: () => undefined,
+    };
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context as never);
+    const networkModel = new NetworkModel();
+    const chirpModel = new ChirpModel();
+    const skyMap = new SkyMapNode(networkModel);
+    const spectrogram = new SpectrogramNode(chirpModel, 420, 220);
+    const refresh = vi.spyOn(Image.prototype, "invalidateImage");
+    try {
+      networkModel.detectorEnabledProperties.V1.value = true;
+      expect(refresh).toHaveBeenCalled();
+      refresh.mockClear();
+      chirpModel.newNoise();
+      expect(refresh).toHaveBeenCalled();
+      refresh.mockClear();
+      // The colour key is repainted along with the plot.
+      const low = GravitationalWavesColors.spectrogramLowColorProperty;
+      const original = low.value;
+      low.value = new Color(1, 2, 3);
+      expect(refresh.mock.contexts).toContain((spectrogram as unknown as { colorBarImage: Image }).colorBarImage);
+      low.value = original;
+    } finally {
+      skyMap.dispose();
+      spectrogram.dispose();
+      networkModel.dispose();
+      chirpModel.dispose();
       vi.restoreAllMocks();
     }
   });

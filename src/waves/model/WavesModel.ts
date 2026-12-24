@@ -37,6 +37,8 @@ export class WavesModel implements TModel {
   public readonly realStrainExponentProperty: NumberProperty;
   public readonly baselineProperty: Property<BaselineId>;
 
+  /** Oscillation phase (rad, wrapped to one cycle), accumulated so a frequency change never makes the wave jump. */
+  public readonly phaseProperty: NumberProperty;
   /** Instantaneous visual h₊. */
   public readonly hPlusProperty: TReadOnlyProperty<number>;
   /** Instantaneous visual h×. */
@@ -72,17 +74,14 @@ export class WavesModel implements TModel {
       validValues: ["meter", "ligo", "earthSun"],
     });
 
-    const phaseProperty = new DerivedProperty(
-      [this.timer.timeProperty, this.frequencyProperty],
-      (t, f) => 2 * Math.PI * f * t,
-    );
+    this.phaseProperty = new NumberProperty(0);
 
     this.hPlusProperty = new DerivedProperty(
-      [this.polarizationProperty, this.visualStrainProperty, phaseProperty],
+      [this.polarizationProperty, this.visualStrainProperty, this.phaseProperty],
       (pol, h0, phase) => (pol === "plus" ? h0 * Math.cos(phase) : 0),
     );
     this.hCrossProperty = new DerivedProperty(
-      [this.polarizationProperty, this.visualStrainProperty, phaseProperty],
+      [this.polarizationProperty, this.visualStrainProperty, this.phaseProperty],
       (pol, h0, phase) => (pol === "cross" ? h0 * Math.cos(phase) : 0),
     );
     this.realStrainProperty = new DerivedProperty([this.realStrainExponentProperty], (exp) => 10 ** exp);
@@ -93,7 +92,6 @@ export class WavesModel implements TModel {
     this.strainHistory = new RingBuffer(maxSamples);
 
     const derivedToDispose = [
-      phaseProperty,
       this.hPlusProperty,
       this.hCrossProperty,
       this.realStrainProperty,
@@ -119,12 +117,15 @@ export class WavesModel implements TModel {
 
   /** Advance one frame while paused (step-forward button). */
   public stepOnce(dt: number = STEP_DT): void {
-    this.timer.advance(dt * this.timer.speedMultiplier);
-    this.recordStrain(dt * this.timer.speedMultiplier);
+    const simDt = dt * this.timer.speedMultiplier;
+    this.timer.advance(simDt);
+    this.advancePhase(simDt);
+    this.recordStrain(simDt);
   }
 
   public reset(): void {
     this.timer.reset();
+    this.phaseProperty.reset();
     this.polarizationProperty.reset();
     this.visualStrainProperty.reset();
     this.frequencyProperty.reset();
@@ -138,18 +139,28 @@ export class WavesModel implements TModel {
     if (!this.timer.isPlayingProperty.value) {
       return;
     }
+    const simDt = this.timer.scaledDt(dt);
     this.timer.step(dt);
-    this.recordStrain(this.timer.scaledDt(dt));
+    this.advancePhase(simDt);
+    this.recordStrain(simDt);
   }
 
   public dispose(): void {
     this.disposeDerived();
+    this.phaseProperty.dispose();
     this.polarizationProperty.dispose();
     this.visualStrainProperty.dispose();
     this.frequencyProperty.dispose();
     this.realStrainExponentProperty.dispose();
     this.baselineProperty.dispose();
     this.timer.dispose();
+  }
+
+  private advancePhase(simDt: number): void {
+    if (simDt > 0) {
+      const phase = this.phaseProperty.value + 2 * Math.PI * this.frequencyProperty.value * simDt;
+      this.phaseProperty.value = phase % (2 * Math.PI);
+    }
   }
 
   private recordStrain(simDt: number): void {
@@ -162,8 +173,7 @@ export class WavesModel implements TModel {
       this.sampleAccumulator -= interval;
       const pol = this.polarizationProperty.value;
       const h0 = this.visualStrainProperty.value;
-      const phase = 2 * Math.PI * this.frequencyProperty.value * this.timer.timeProperty.value;
-      const h = h0 * Math.cos(phase);
+      const h = h0 * Math.cos(this.phaseProperty.value);
       // Plot the active polarization's strain (same magnitude either way).
       this.strainHistory.push(pol === "plus" || pol === "cross" ? h : 0);
     }

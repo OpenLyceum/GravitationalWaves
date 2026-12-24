@@ -37,12 +37,12 @@ export function formatScientific(value: number, digits = 2): string {
 
 /**
  * Round a positive ratio to 2 significant figures and group thousands
- * (e.g. 430 → "430", 4300 → "4,300") for comparison phrases.
+ * in the given locale (e.g. 43000 → "43,000" in English) for comparison phrases.
  */
-export function formatComparisonFactor(ratio: number): string {
+export function formatComparisonFactor(ratio: number, locale: string): string {
   if (!(ratio > 0 && Number.isFinite(ratio))) {
     return "0";
   }
   const rounded = Number(ratio.toPrecision(2));
-  return rounded.toLocaleString("en-US", { maximumFractionDigits: 12 });
+  return rounded.toLocaleString(locale.replace("_", "-"), { maximumFractionDigits: 12 });
 }

@@ -5,17 +5,29 @@
  */
 import type { TReadOnlyProperty } from "scenerystack/axon";
 import { ChartRectangle, ChartTransform } from "scenerystack/bamboo";
-import { Range } from "scenerystack/dot";
+import { Range, toFixed } from "scenerystack/dot";
 import { Shape } from "scenerystack/kite";
 import { Line, Node, Path, Rectangle, Text } from "scenerystack/scenery";
 import type { SnrScanResult } from "../../common/model/MatchedFilter.js";
 import { SMALL_FONT } from "../../common/view/GravitationalWavesFonts.js";
 import GravitationalWavesColors from "../../GravitationalWavesColors.js";
+import { CHIRP_SNR_SCAN_MAX_MC, CHIRP_SNR_SCAN_MIN_MC } from "../../GravitationalWavesConstants.js";
+
+/** Chirp-mass tick labels (M☉). */
+const MASS_TICKS = [1, 3, 10, 30, 100] as const;
+
+/** Round tick step (1, 2 or 5 × 10ⁿ) giving two or three labels from 0 to `max`. */
+function snrTickStep(max: number): number {
+  const pow = 10 ** Math.floor(Math.log10(max / 2));
+  const mantissa = max / 2 / pow;
+  return (mantissa >= 5 ? 5 : mantissa >= 2 ? 2 : 1) * pow;
+}
 
 export class SnrScanChart extends Node {
   private readonly chartTransform: ChartTransform;
   private readonly curve: Path;
   private readonly marker: Line;
+  private readonly tickLabels: Node;
   private readonly plotWidth: number;
   private readonly plotHeight: number;
 
@@ -28,17 +40,17 @@ export class SnrScanChart extends Node {
   }) {
     super({ pickable: false });
 
-    const gutterLeft = 32;
+    const gutterLeft = 44;
     const gutterTop = 20;
     const right = 8;
-    const bottom = 24;
+    const bottom = 32;
     this.plotWidth = options.width - gutterLeft - right;
     this.plotHeight = options.height - gutterTop - bottom;
 
     this.chartTransform = new ChartTransform({
       viewWidth: this.plotWidth,
       viewHeight: this.plotHeight,
-      modelXRange: new Range(Math.log10(0.8), Math.log10(90)),
+      modelXRange: new Range(Math.log10(CHIRP_SNR_SCAN_MIN_MC), Math.log10(CHIRP_SNR_SCAN_MAX_MC)),
       modelYRange: new Range(0, 10),
     });
 
@@ -78,6 +90,8 @@ export class SnrScanChart extends Node {
       y: gutterTop,
     });
 
+    this.tickLabels = new Node({ x: gutterLeft, y: gutterTop });
+
     const xLabel = new Text(options.xLabel, {
       font: SMALL_FONT,
       fill: GravitationalWavesColors.mutedTextColorProperty,
@@ -94,13 +108,37 @@ export class SnrScanChart extends Node {
     yLabel.centerX = 10;
     yLabel.centerY = gutterTop + this.plotHeight / 2;
 
-    this.children = [backing, title, background, this.curve, this.marker, xLabel, yLabel];
+    this.children = [backing, title, background, this.curve, this.marker, this.tickLabels, xLabel, yLabel];
+  }
+
+  private rebuildTicks(snrMax: number): void {
+    for (const child of this.tickLabels.children.slice()) {
+      child.dispose();
+    }
+    const label = (text: string) =>
+      new Text(text, { font: SMALL_FONT, fill: GravitationalWavesColors.mutedTextColorProperty });
+    for (const mass of MASS_TICKS) {
+      const text = label(String(mass));
+      text.centerX = this.chartTransform.modelToViewX(Math.log10(mass));
+      text.top = this.plotHeight + 1;
+      this.tickLabels.addChild(text);
+    }
+    const step = snrTickStep(snrMax);
+    for (let snr = 0; snr <= snrMax; snr += step) {
+      const text = label(toFixed(snr, step < 1 ? 1 : 0));
+      text.right = -4;
+      text.centerY = this.chartTransform.modelToViewY(snr);
+      this.tickLabels.addChild(text);
+    }
   }
 
   public update(scan: SnrScanResult, trueMc: number): void {
     if (scan.mcTemplate.length < 2) {
       this.curve.shape = null;
       this.marker.visible = false;
+      for (const child of this.tickLabels.children.slice()) {
+        child.dispose();
+      }
       return;
     }
 
@@ -112,6 +150,8 @@ export class SnrScanChart extends Node {
     const mc1 = scan.mcTemplate[scan.mcTemplate.length - 1] ?? 90;
     this.chartTransform.setModelXRange(new Range(Math.log10(mc0), Math.log10(mc1)));
     this.chartTransform.setModelYRange(new Range(0, snrMax * 1.1));
+
+    this.rebuildTicks(snrMax);
 
     const shape = new Shape();
     for (let i = 0; i < scan.mcTemplate.length; i++) {

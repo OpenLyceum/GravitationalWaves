@@ -2,6 +2,7 @@
  * InterferometerModel tests — reset, blind spot, Fabry–Pérot gain on Δφ.
  */
 import { describe, expect, it } from "vitest";
+import { LIGO_H1_ASD } from "../src/common/data/generated/ligoAsd.js";
 import { FABRY_PEROT_GAIN } from "../src/common/model/Interferometer.js";
 import {
   ARM_LENGTH_KM_DEFAULT,
@@ -9,6 +10,8 @@ import {
   LASER_POWER_DEFAULT,
 } from "../src/GravitationalWavesConstants.js";
 import { InterferometerModel } from "../src/interferometer/model/InterferometerModel.js";
+import { InterferometerScreenSummaryContent } from "../src/interferometer/view/InterferometerScreenSummaryContent.js";
+import { currentDetails } from "./helpers/screenSummary.js";
 
 describe("InterferometerModel", () => {
   it("reset restores defaults", () => {
@@ -91,5 +94,40 @@ describe("InterferometerModel", () => {
     model.polarizationProperty.value = "cross";
     expect(model.detectorResponseProperty.value).toBeCloseTo(0, 12);
     model.dispose();
+  });
+
+  it("has no best sensitivity with every noise source off, and the summary follows the switches", () => {
+    const model = new InterferometerModel();
+    const summary = new InterferometerScreenSummaryContent(model);
+    const allOn = currentDetails(summary);
+    model.seismicEnabledProperty.value = false;
+    model.thermalEnabledProperty.value = false;
+    expect(currentDetails(summary)).not.toBe(allOn);
+    expect(model.bestSensitivity()!.asd).toBeGreaterThan(1e-25);
+    model.shotEnabledProperty.value = false;
+    expect(model.bestSensitivity()).toBeNull();
+    expect(currentDetails(summary)).toContain("no noise source");
+    summary.dispose();
+    model.dispose();
+  });
+
+  it("the drawn output beam visibly follows the wave", () => {
+    const model = new InterferometerModel();
+    const seen: number[] = [];
+    for (let i = 0; i < 120; i++) {
+      model.step(1 / 60);
+      seen.push(model.displayedOutputProperty.value);
+    }
+    expect(Math.max(...seen) - Math.min(...seen)).toBeGreaterThan(0.4);
+    model.activateBlindSpot();
+    expect(model.displayedOutputProperty.value).toBeCloseTo(0.5, 6);
+    model.dispose();
+  });
+
+  it("the LIGO curve stops before the GWOSC low-pass filter", () => {
+    const { f, asd } = LIGO_H1_ASD;
+    expect(f).toHaveLength(asd.length);
+    expect(Math.max(...f)).toBeLessThanOrEqual(1600);
+    expect(Math.min(...asd)).toBeGreaterThan(5e-24);
   });
 });

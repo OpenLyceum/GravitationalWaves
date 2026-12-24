@@ -100,15 +100,19 @@ export class NetworkReadoutsPanel extends GravitationalWavesPanel {
     const pointingProperty = new DerivedProperty(
       [
         model.pointingErrorProperty,
+        model.showTruthProperty,
         model.readingsProperty,
         strings.pointingErrorStringProperty,
         strings.ringOnlyNoteStringProperty,
       ],
-      (error, readings, pattern, ringOnly) => {
+      (error, showTruth, readings, pattern, ringOnly) => {
         if (readings.length === 2) {
           return ringOnly;
         }
-        return error === null || readings.length < 2 ? "" : StringUtils.fillIn(pattern, { error: toFixed(error, 1) });
+        // The distance to a hidden source would give its position away.
+        return error === null || !showTruth || readings.length < 2
+          ? ""
+          : StringUtils.fillIn(pattern, { error: toFixed(error, 1) });
       },
     );
 
@@ -128,6 +132,7 @@ export class NetworkReadoutsPanel extends GravitationalWavesPanel {
       [
         model.readingsProperty,
         model.pairsProperty,
+        model.showTruthProperty,
         strings.headerDetectorStringProperty,
         strings.headerArrivalStringProperty,
         strings.headerResponseStringProperty,
@@ -138,7 +143,20 @@ export class NetworkReadoutsPanel extends GravitationalWavesPanel {
         strings.responseValueStringProperty,
         strings.timingErrorValueStringProperty,
       ],
-      (readings, pairs, hDet, hArr, hResp, hSnr, hSig, emDash, pairPattern, responsePattern, sigmaPattern) => {
+      (
+        readings,
+        pairs,
+        showTruth,
+        hDet,
+        hArr,
+        hResp,
+        hSnr,
+        hSig,
+        emDash,
+        pairPattern,
+        responsePattern,
+        sigmaPattern,
+      ) => {
         while (detectorColumn.children.length > 0) {
           const child = detectorColumn.children[0];
           if (child) {
@@ -181,7 +199,8 @@ export class NetworkReadoutsPanel extends GravitationalWavesPanel {
               maxWidth: 54,
             });
             const response =
-              reading.response === null
+              // Computed at the true position, so it is hidden along with it.
+              reading.response === null || !showTruth
                 ? new Text(emDash, {
                     font: VALUE_FONT,
                     fill: GravitationalWavesColors.mutedTextColorProperty,

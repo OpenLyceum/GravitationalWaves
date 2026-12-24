@@ -98,6 +98,14 @@ export class MichelsonNode extends Node {
       stroke: GravitationalWavesColors.apparatusColorProperty,
     });
 
+    const exaggerationNote = new RichText(strings.exaggerationNoteStringProperty, {
+      font: SMALL_FONT,
+      fill: GravitationalWavesColors.mutedTextColorProperty,
+      lineWrap: 180,
+      left: 22,
+      centerY: 72,
+    });
+
     const labelNode = (property: TReadOnlyProperty<string>) =>
       new Text(property, {
         font: SMALL_FONT,
@@ -183,16 +191,17 @@ export class MichelsonNode extends Node {
         detector,
         cavityLabelX,
         cavityLabelY,
+        exaggerationNote,
       ],
     });
 
     this.children = [apparatus, readoutGrid, blindNote];
 
     const beamAlphaProperty = new DerivedProperty(
-      [model.powerRatioProperty, GravitationalWavesColors.laserBeamColorProperty],
-      (ratio, color) => {
+      [model.displayedOutputProperty, GravitationalWavesColors.laserBeamColorProperty],
+      (brightness, color) => {
         const c = color instanceof Color ? color : new Color(color as string);
-        return c.withAlpha(Math.max(0.08, Math.min(1, ratio)));
+        return c.withAlpha(Math.max(0.08, brightness));
       },
     );
     beamOut.stroke = beamAlphaProperty as never;

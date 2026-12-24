@@ -4,19 +4,19 @@
  * Left: strain + whitened plots. Middle-top: spectrogram. Bottom: readouts +
  * matched filter. Right: controls only (never scaled below 1). TimeControl under controls.
  */
-import { Multilink } from "scenerystack/axon";
+import { DerivedProperty, Multilink } from "scenerystack/axon";
 import { type EmptySelfOptions, optionize } from "scenerystack/phet-core";
 import { StringUtils } from "scenerystack/phetcommon";
 import { HBox, Node, Rectangle, Text } from "scenerystack/scenery";
 import { ResetAllButton, TimeControlNode } from "scenerystack/scenery-phet";
 import { ScreenView, type ScreenViewOptions } from "scenerystack/sim";
 import { Utterance } from "scenerystack/utterance-queue";
-import type { DetectorStrain } from "../../common/data/dataTypes.js";
 import {
   FLAT_PLAY_PAUSE_STEP_BUTTON_OPTIONS,
   FLAT_RESET_ALL_BUTTON_OPTIONS,
   TIME_CONTROL_SPEED_RADIO_OPTIONS,
 } from "../../common/GravitationalWavesButtonOptions.js";
+import type { SampledSeries } from "../../common/model/fitWaveform.js";
 import { SMALL_FONT } from "../../common/view/GravitationalWavesFonts.js";
 import GravitationalWavesColors from "../../GravitationalWavesColors.js";
 import { SCREEN_VIEW_MARGIN, STEP_DT } from "../../GravitationalWavesConstants.js";
@@ -33,20 +33,12 @@ import { normalizePeak, strainIn1e21, TimeSeriesPlot } from "./TimeSeriesPlot.js
 
 export type ChirpScreenViewOptions = ScreenViewOptions;
 
-function strainTimes(strain: DetectorStrain): Float64Array {
-  const t = new Float64Array(strain.samples.length);
-  for (let i = 0; i < t.length; i++) {
-    t[i] = strain.startOffset + i / strain.sampleRate;
-  }
-  return t;
-}
+/** Lets the real data show through the fitted model where it is too dense to resolve. */
+const MODEL_OVERLAY_OPACITY = 0.65;
 
-function strainValues(strain: DetectorStrain): Float64Array {
-  const y = new Float64Array(strain.samples.length);
-  for (let i = 0; i < y.length; i++) {
-    y[i] = (strain.samples[i] ?? 0) * strain.scale;
-  }
-  return y;
+/** Sample times of a uniformly sampled series. */
+function seriesTimes(series: SampledSeries): Float64Array {
+  return series.values.map((_, i) => series.startTime + i / series.sampleRate);
 }
 
 /** Pad / trim template to the signal length for overlay (merger-aligned). */
@@ -67,7 +59,6 @@ function alignTemplate(template: Float64Array, length: number): Float64Array {
 export class ChirpScreenView extends ScreenView {
   private readonly waveformPlot: TimeSeriesPlot;
   private readonly whitenedPlot: TimeSeriesPlot;
-  private readonly shapeLabel: Text;
   private readonly audio: ChirpAudioPlayer;
   private readonly disposeView: () => void;
 
@@ -152,29 +143,42 @@ export class ChirpScreenView extends ScreenView {
     const plotWidth = Math.min(560, Math.max(340, playAreaRight - SCREEN_VIEW_MARGIN - 300));
     const spectroWidth = Math.max(200, playAreaRight - SCREEN_VIEW_MARGIN - plotWidth - 10);
 
+    const waveformTitleProperty = new DerivedProperty(
+      [model.eventOverlayProperty, strings.waveformTitleStringProperty, strings.eventWaveformTitleStringProperty],
+      (overlay, modelTitle, eventTitle) => (overlay ? eventTitle : modelTitle),
+    );
     this.waveformPlot = new TimeSeriesPlot({
       width: plotWidth,
       height: plotHeight,
-      title: strings.waveformTitleStringProperty,
+      title: waveformTitleProperty,
       xLabel: strings.waveformXAxisStringProperty,
       // Units live in the title ("[10⁻²¹]") so we only need room for numeric ticks.
       showYTicks: true,
-      traceCount: 3,
+      traceCount: 4,
     });
     const plotLeft = SCREEN_VIEW_MARGIN;
     this.waveformPlot.left = plotLeft;
     this.waveformPlot.top = plotsTop;
     this.addChild(this.waveformPlot);
 
-    this.shapeLabel = new Text(strings.shapeOnlyStringProperty, {
+    // Until the strain arrives (or if it cannot), the plots show the model: say so.
+    const loadStatusProperty = new DerivedProperty(
+      [
+        model.eventLoadingProperty,
+        model.eventLoadFailedProperty,
+        strings.loadingEventStringProperty,
+        strings.eventLoadFailedStringProperty,
+      ],
+      (loading, failed, loadingText, failedText) => (failed ? failedText : loading ? loadingText : ""),
+    );
+    const loadStatus = new Text(loadStatusProperty, {
       font: SMALL_FONT,
-      fill: GravitationalWavesColors.mutedTextColorProperty,
-      visible: false,
-      maxWidth: 120,
+      fill: GravitationalWavesColors.accentColorProperty,
+      maxWidth: plotWidth - 70,
+      left: this.waveformPlot.left + 48,
+      top: this.waveformPlot.top + 24,
     });
-    this.shapeLabel.right = this.waveformPlot.right - 8;
-    this.shapeLabel.top = this.waveformPlot.top + 4;
-    this.addChild(this.shapeLabel);
+    this.addChild(loadStatus);
 
     this.whitenedPlot = new TimeSeriesPlot({
       width: plotWidth,
@@ -205,15 +209,18 @@ export class ChirpScreenView extends ScreenView {
         model.dataProperty,
         model.noiseProperty,
         model.templateWhitenedProperty,
-        model.loadedEventProperty,
+        model.eventOverlayProperty,
         model.showL1Property,
         model.showHiddenSignalProperty,
         model.showTemplateProperty,
-        model.playheadProperty,
-        model.sourceProperty,
       ],
-      () => this.updatePlots(model),
+      () => {
+        this.updatePlots(model);
+        this.updatePlayheads(model);
+      },
     );
+    const playheadListener = () => this.updatePlayheads(model);
+    model.playheadProperty.lazyLink(playheadListener);
 
     const sourceUtterance = new Utterance();
     const sourceListener = (source: ChirpSourceId) => {
@@ -225,10 +232,20 @@ export class ChirpScreenView extends ScreenView {
       this.addAccessibleContextResponse(sourceUtterance);
     };
     model.sourceProperty.lazyLink(sourceListener);
+    const loadFailedListener = (failed: boolean) => {
+      if (failed) {
+        this.addAccessibleContextResponse(strings.eventLoadFailedStringProperty.value);
+      }
+    };
+    model.eventLoadFailedProperty.lazyLink(loadFailedListener);
 
     this.disposeView = () => {
       model.sourceProperty.unlink(sourceListener);
+      model.eventLoadFailedProperty.unlink(loadFailedListener);
+      model.playheadProperty.unlink(playheadListener);
       plotsLink.dispose();
+      loadStatus.dispose();
+      loadStatusProperty.dispose();
       this.audio.dispose();
     };
 
@@ -268,80 +285,83 @@ export class ChirpScreenView extends ScreenView {
     super.dispose();
   }
 
+  private updatePlayheads(model: ChirpModel): void {
+    const playhead = model.playheadProperty.value;
+    const shift = model.eventOverlayProperty.value?.H1.fit.timeShift ?? 0;
+    this.waveformPlot.setPlayhead(playhead + shift);
+    this.whitenedPlot.setPlayhead(playhead);
+  }
+
   private updatePlots(model: ChirpModel): void {
     const waveform = model.waveformProperty.value;
-    const playhead = model.playheadProperty.value;
-    const event = model.loadedEventProperty.value;
-    const showEvent = event?.id === model.sourceProperty.value;
+    const overlay = model.eventOverlayProperty.value;
 
-    if (showEvent && event) {
-      this.waveformPlot.update(
-        [
-          {
-            t: strainTimes(event.H1),
-            y: normalizePeak(strainValues(event.H1)),
-            stroke: GravitationalWavesColors.chirpH1ColorProperty,
-            lineWidth: 1,
-          },
-          {
-            t: waveform.t,
-            y: normalizePeak(waveform.h),
-            stroke: GravitationalWavesColors.chirpSignalColorProperty,
-            lineWidth: 1.5,
-          },
-          {
-            t: strainTimes(event.L1),
-            y: normalizePeak(strainValues(event.L1)),
-            stroke: GravitationalWavesColors.chirpL1ColorProperty,
-            lineWidth: 1,
-            visible: model.showL1Property.value,
-          },
-        ],
-        playhead,
-        0.1,
-      );
-      this.shapeLabel.visible = true;
-    } else {
-      this.waveformPlot.update(
-        [
-          {
-            t: waveform.t,
-            y: strainIn1e21(waveform.h),
-            stroke: GravitationalWavesColors.chirpSignalColorProperty,
-            lineWidth: 1.5,
-          },
-        ],
-        playhead,
-        0.1,
-      );
-      this.shapeLabel.visible = false;
-    }
-
-    this.whitenedPlot.update(
-      [
+    if (overlay) {
+      const { H1, L1 } = overlay;
+      const showL1 = model.showL1Property.value;
+      this.waveformPlot.update([
         {
-          t: waveform.t,
-          y: model.dataProperty.value,
-          stroke: GravitationalWavesColors.chirpNoiseColorProperty,
+          t: seriesTimes(H1.data),
+          y: normalizePeak(H1.data.values),
+          stroke: GravitationalWavesColors.chirpH1ColorProperty,
           lineWidth: 1,
         },
         {
-          t: waveform.t,
-          y: model.whitenedSignalProperty.value,
+          t: H1.modelT,
+          y: normalizePeak(H1.modelY),
+          opacity: MODEL_OVERLAY_OPACITY,
           stroke: GravitationalWavesColors.chirpSignalColorProperty,
           lineWidth: 1.5,
-          visible: model.showHiddenSignalProperty.value,
         },
         {
-          t: waveform.t,
-          y: alignTemplate(model.templateWhitenedProperty.value, waveform.t.length),
-          stroke: GravitationalWavesColors.chirpTemplateColorProperty,
-          lineWidth: 1.2,
-          visible: model.showTemplateProperty.value,
+          t: seriesTimes(L1.data),
+          y: normalizePeak(L1.data.values),
+          stroke: GravitationalWavesColors.chirpL1ColorProperty,
+          lineWidth: 1,
+          visible: showL1,
         },
-      ],
-      playhead,
-      0.1,
-    );
+        {
+          t: L1.modelT,
+          y: normalizePeak(L1.modelY),
+          opacity: MODEL_OVERLAY_OPACITY,
+          stroke: GravitationalWavesColors.chirpSignalColorProperty,
+          lineWidth: 1.5,
+          lineDash: [4, 3],
+          visible: showL1,
+        },
+      ]);
+    } else {
+      this.waveformPlot.update([
+        {
+          t: waveform.t,
+          y: strainIn1e21(waveform.h),
+          stroke: GravitationalWavesColors.chirpSignalColorProperty,
+          lineWidth: 1.5,
+        },
+      ]);
+    }
+
+    this.whitenedPlot.update([
+      {
+        t: waveform.t,
+        y: model.dataProperty.value,
+        stroke: GravitationalWavesColors.chirpNoiseColorProperty,
+        lineWidth: 1,
+      },
+      {
+        t: waveform.t,
+        y: model.whitenedSignalProperty.value,
+        stroke: GravitationalWavesColors.chirpSignalColorProperty,
+        lineWidth: 1.5,
+        visible: model.showHiddenSignalProperty.value,
+      },
+      {
+        t: waveform.t,
+        y: alignTemplate(model.templateWhitenedProperty.value, waveform.t.length),
+        stroke: GravitationalWavesColors.chirpTemplateColorProperty,
+        lineWidth: 1.2,
+        visible: model.showTemplateProperty.value,
+      },
+    ]);
   }
 }

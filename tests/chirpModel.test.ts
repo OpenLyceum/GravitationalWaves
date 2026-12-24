@@ -1,8 +1,10 @@
 /**
  * ChirpModel tests — SNR orientation, matched recovery, event presets, reset.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ChirpModel } from "../src/chirp/model/ChirpModel.js";
+import { ChirpScreenSummaryContent } from "../src/chirp/view/ChirpScreenSummaryContent.js";
+import * as eventLibrary from "../src/common/data/eventLibrary.js";
 import { loadEvent } from "../src/common/data/eventLibrary.js";
 import { chirpMass } from "../src/common/model/Chirp.js";
 import { optimalSnr } from "../src/common/model/MatchedFilter.js";
@@ -14,6 +16,9 @@ import {
   CHIRP_M2_DEFAULT,
   ORIENTATION_FACTOR,
 } from "../src/GravitationalWavesConstants.js";
+import { currentDetails } from "./helpers/screenSummary.js";
+
+vi.mock("../src/common/data/eventLibrary.js", { spy: true });
 
 const chirpToyAsd = (f: number): number =>
   totalAsd(f, { L: 4000, N: 300, powerRatio: 1 }, { seismic: true, thermal: true, shot: true });
@@ -186,6 +191,36 @@ describe("ChirpModel", () => {
     expect(model.sourceProperty.value).toBe("GW170817");
     expect(model.distanceProperty.value).toBeCloseTo(40, 0);
     await new Promise((r) => setTimeout(r, 50));
+    model.dispose();
+  });
+
+  it("gives no SNR, badge value or scan when the inspiral ends below the band (GW190521)", () => {
+    const model = new ChirpModel();
+    model.scanTemplates();
+    expect(model.snrAppliesProperty.value).toBe(true);
+    expect(model.snrScanProperty.value.peakSnr).toBeGreaterThan(0);
+    model.sourceProperty.value = "GW190521";
+    expect(model.snrAppliesProperty.value).toBe(false);
+    model.scanTemplates();
+    expect(model.snrScanProperty.value.snr).toHaveLength(0);
+    const text = new ChirpScreenSummaryContent(model);
+    expect(currentDetails(text)).toContain("no SNR");
+    text.dispose();
+    model.dispose();
+  });
+
+  it("reports a failed load, and clears the report on the next selection", async () => {
+    const model = new ChirpModel();
+    vi.spyOn(eventLibrary, "loadEvent").mockRejectedValueOnce(new Error("offline"));
+    model.sourceProperty.value = "GW150914";
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(model.eventLoadFailedProperty.value).toBe(true);
+    expect(model.eventLoadingProperty.value).toBe(false);
+    expect(model.eventOverlayProperty.value).toBeNull();
+    model.sourceProperty.value = "custom";
+    expect(model.eventLoadFailedProperty.value).toBe(false);
+    vi.restoreAllMocks();
     model.dispose();
   });
 });

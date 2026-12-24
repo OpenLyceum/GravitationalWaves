@@ -7,6 +7,7 @@ import { DerivedProperty } from "scenerystack/axon";
 import { toFixed } from "scenerystack/dot";
 import { StringUtils } from "scenerystack/phetcommon";
 import { ScreenSummaryContent } from "scenerystack/sim";
+import { CHIRP_F_LOW } from "../../GravitationalWavesConstants.js";
 import { StringManager } from "../../i18n/StringManager.js";
 import type { ChirpModel } from "../model/ChirpModel.js";
 
@@ -23,15 +24,18 @@ export class ChirpScreenSummaryContent extends ScreenSummaryContent {
         model.chirpMassProperty,
         model.optimalSnrProperty,
         model.recoveredSnrProperty,
+        model.snrAppliesProperty,
         a11y.currentDetailsStringProperty,
+        a11y.currentDetailsMergerOnlyStringProperty,
         strings.customStringProperty,
       ],
-      (source, chirpMass, optimalSnr, recoveredSnr, pattern, custom) =>
-        StringUtils.fillIn(pattern, {
+      (source, chirpMass, optimalSnr, recoveredSnr, applies, pattern, mergerOnlyPattern, custom) =>
+        StringUtils.fillIn(applies ? pattern : mergerOnlyPattern, {
           source: source === "custom" ? custom : source,
           chirpMass: toFixed(chirpMass, 2),
           optimalSnr: toFixed(optimalSnr, 1),
           recoveredSnr: toFixed(recoveredSnr, 1),
+          cutoff: toFixed(CHIRP_F_LOW, 0),
         }),
     );
 

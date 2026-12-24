@@ -145,11 +145,16 @@ export class NetworkScreenView extends ScreenView {
     this.sourceCombo = sourceCombo;
 
     const presetInfoProperty = new DerivedProperty(
-      [model.sourceProperty, strings.presetInfoStringProperty],
-      (source, pattern) => {
+      [
+        model.sourceProperty,
+        model.replacedPresetProperty,
+        strings.presetInfoStringProperty,
+        strings.eventReplacedStringProperty,
+      ],
+      (source, replaced, pattern, replacedPattern) => {
         const preset = model.presets.find((p) => p.id === source);
         if (!preset) {
-          return "";
+          return replaced ? StringUtils.fillIn(replacedPattern, { event: replaced }) : "";
         }
         return StringUtils.fillIn(pattern, {
           date: PRESET_DATES[preset.id] ?? "",
@@ -161,18 +166,26 @@ export class NetworkScreenView extends ScreenView {
     const presetInfo = new Text(presetInfoProperty, {
       font: SMALL_FONT,
       fill: GravitationalWavesColors.mutedTextColorProperty,
-      maxWidth: NETWORK_PANEL_WIDTH,
+      maxWidth: NETWORK_PANEL_WIDTH - 70,
       tagName: "p",
       innerContent: presetInfoProperty,
     });
-    const presetVisibleListener = (source: NetworkSourceId) => {
-      presetInfo.visible = source !== "custom";
+    const presetVisibleListener = (info: string) => {
+      presetInfo.visible = info.length > 0;
     };
-    model.sourceProperty.link(presetVisibleListener);
+    presetInfoProperty.link(presetVisibleListener);
 
     const sourceLabelMap = new Map(comboItems.map((item) => [item.value, item.accessibleName]));
     const sourceUtterance = new Utterance();
     const sourceResponseListener = (source: NetworkSourceId) => {
+      const replaced = model.replacedPresetProperty.value;
+      if (source === "custom" && replaced) {
+        sourceUtterance.alert = StringUtils.fillIn(a11y.responses.eventReplacedStringProperty.value, {
+          event: replaced,
+        });
+        this.addAccessibleContextResponse(sourceUtterance);
+        return;
+      }
       const labelProperty = sourceLabelMap.get(source);
       if (labelProperty) {
         sourceUtterance.alert = StringUtils.fillIn(a11y.responses.sourceSelectedStringProperty.value, {
@@ -223,14 +236,20 @@ export class NetworkScreenView extends ScreenView {
     const rightColumn = new VBox({
       spacing: 4,
       align: "left",
-      children: [sourceLabel, sourceCombo, presetInfo, controlPanel, readoutsPanel],
+      children: [
+        // The note shares the label's row, so four detectors' readouts still clear the time controls.
+        new HBox({ spacing: 10, children: [sourceLabel, presetInfo] }),
+        sourceCombo,
+        controlPanel,
+        readoutsPanel,
+      ],
     });
     rightColumn.right = this.layoutBounds.maxX - SCREEN_VIEW_MARGIN;
     rightColumn.top = SCREEN_VIEW_MARGIN;
     this.addChild(rightColumn);
 
     this.disposeView = () => {
-      model.sourceProperty.unlink(presetVisibleListener);
+      presetInfoProperty.unlink(presetVisibleListener);
       model.sourceProperty.unlink(sourceResponseListener);
       presetInfoProperty.dispose();
       slowCaptionProperty.dispose();

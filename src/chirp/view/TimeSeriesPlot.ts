@@ -11,12 +11,16 @@ import { Shape } from "scenerystack/kite";
 import { Line, Node, Path, Rectangle, Text } from "scenerystack/scenery";
 import { SMALL_FONT } from "../../common/view/GravitationalWavesFonts.js";
 import GravitationalWavesColors from "../../GravitationalWavesColors.js";
+import { envelopePoints } from "./envelopePoints.js";
 
 export type TimeSeriesTrace = {
   readonly t: Float64Array | readonly number[];
   readonly y: Float64Array | readonly number[];
   readonly stroke: TReadOnlyProperty<unknown>;
   readonly lineWidth?: number;
+  readonly lineDash?: readonly number[];
+  /** Below 1, a dense trace drawn as a solid band does not hide the traces under it. */
+  readonly opacity?: number;
   readonly visible?: boolean;
 };
 
@@ -165,7 +169,8 @@ export class TimeSeriesPlot extends Node {
     this.children = children;
   }
 
-  public update(traces: readonly TimeSeriesTrace[], playheadT: number | null, yPad = 0.1): void {
+  /** Redraw the traces and rescale the axes; call setPlayhead afterwards. */
+  public update(traces: readonly TimeSeriesTrace[], yPad = 0.1): void {
     let xMin = Number.POSITIVE_INFINITY;
     let xMax = Number.NEGATIVE_INFINITY;
     let yMin = Number.POSITIVE_INFINITY;
@@ -228,11 +233,19 @@ export class TimeSeriesPlot extends Node {
       }
       path.stroke = trace.stroke as never;
       path.lineWidth = trace.lineWidth ?? 1.2;
+      path.lineDash = [...(trace.lineDash ?? [])];
+      path.opacity = trace.opacity ?? 1;
       path.shape = this.shapeFor(trace.t, trace.y);
       path.visible = true;
     }
 
-    if (playheadT !== null && Number.isFinite(playheadT) && playheadT >= xMin && playheadT <= xMax) {
+    this.rebuildTicks();
+  }
+
+  /** Move the playhead without redrawing the traces. */
+  public setPlayhead(playheadT: number): void {
+    const { xMin, xMax } = this;
+    if (Number.isFinite(playheadT) && playheadT >= xMin && playheadT <= xMax) {
       const x = this.chartTransform.modelToViewX(playheadT);
       this.playhead.x1 = x;
       this.playhead.x2 = x;
@@ -240,8 +253,6 @@ export class TimeSeriesPlot extends Node {
     } else {
       this.playhead.visible = false;
     }
-
-    this.rebuildTicks();
   }
 
   private rebuildTicks(): void {
@@ -292,34 +303,19 @@ export class TimeSeriesPlot extends Node {
     if (n < 2) {
       return null;
     }
-    // Decimate for draw performance on long series.
-    const step = Math.max(1, Math.floor(n / (this.plotWidth * 2)));
+    const points = envelopePoints(t, y, this.xMin, this.xMax, Math.ceil(this.plotWidth));
     const shape = new Shape();
-    let started = false;
-    for (let i = 0; i < n; i += step) {
-      const ti = t[i];
-      const yi = y[i];
-      if (ti === undefined || yi === undefined || !Number.isFinite(ti) || !Number.isFinite(yi)) {
-        continue;
-      }
-      const x = this.chartTransform.modelToViewX(ti);
-      const yy = Math.max(0, Math.min(this.plotHeight, this.chartTransform.modelToViewY(yi)));
-      if (!started) {
-        shape.moveTo(x, yy);
-        started = true;
+    points.t.forEach((time, i) => {
+      const x = this.chartTransform.modelToViewX(time);
+      const yy = this.chartTransform.modelToViewY(points.y[i] ?? 0);
+      const clamped = Math.max(0, Math.min(this.plotHeight, yy));
+      if (i === 0) {
+        shape.moveTo(x, clamped);
       } else {
-        shape.lineTo(x, yy);
+        shape.lineTo(x, clamped);
       }
-    }
-    // Always include the last sample.
-    const lastT = t[n - 1];
-    const lastY = y[n - 1];
-    if (lastT !== undefined && lastY !== undefined && Number.isFinite(lastT) && Number.isFinite(lastY)) {
-      const x = this.chartTransform.modelToViewX(lastT);
-      const yy = Math.max(0, Math.min(this.plotHeight, this.chartTransform.modelToViewY(lastY)));
-      shape.lineTo(x, yy);
-    }
-    return started ? shape : null;
+    });
+    return points.t.length > 1 ? shape : null;
   }
 }
 

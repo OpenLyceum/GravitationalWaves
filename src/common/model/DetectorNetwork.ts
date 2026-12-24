@@ -33,7 +33,7 @@ export const DETECTOR_SITES: Readonly<Record<DetectorId, DetectorSite>> = {
   H1: { id: "H1", latitudeDeg: 46.4551, longitudeDeg: -119.4077, xArmAzimuthDeg: 324.0, yArmAzimuthDeg: 234.0 },
   L1: { id: "L1", latitudeDeg: 30.5629, longitudeDeg: -90.7742, xArmAzimuthDeg: 252.28, yArmAzimuthDeg: 162.28 },
   V1: { id: "V1", latitudeDeg: 43.6316, longitudeDeg: 10.5045, xArmAzimuthDeg: 19.43, yArmAzimuthDeg: 289.43 },
-  K1: { id: "K1", latitudeDeg: 36.4115, longitudeDeg: 137.3056, xArmAzimuthDeg: 60.4, yArmAzimuthDeg: 150.4 },
+  K1: { id: "K1", latitudeDeg: 36.4115, longitudeDeg: 137.3056, xArmAzimuthDeg: 60.4, yArmAzimuthDeg: 330.4 },
 };
 
 export const DETECTOR_IDS: readonly DetectorId[] = ["H1", "L1", "V1", "K1"];

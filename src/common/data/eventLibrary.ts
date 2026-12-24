@@ -6,7 +6,14 @@
  * `loadEvent` imports once and caches.
  */
 
-import { type CatalogEvent, EVENT_SAMPLE_RATE, type EventStrainData, type LoadedEvent } from "./dataTypes.js";
+import type { SampledSeries } from "../model/fitWaveform.js";
+import {
+  type CatalogEvent,
+  type DetectorStrain,
+  EVENT_SAMPLE_RATE,
+  type EventStrainData,
+  type LoadedEvent,
+} from "./dataTypes.js";
 import { EVENT_CATALOG } from "./generated/eventCatalog.js";
 
 const LOADERS: Readonly<Record<string, () => Promise<EventStrainData>>> = {
@@ -31,6 +38,15 @@ export function detectorFrameMasses(event: CatalogEvent): { readonly m1: number;
   return {
     m1: event.m1Source * stretch,
     m2: event.m2Source * stretch,
+  };
+}
+
+/** Unpacks quantized strain; times are relative to the catalog merger time. */
+export function decodeStrain(strain: DetectorStrain): SampledSeries {
+  return {
+    sampleRate: strain.sampleRate,
+    startTime: strain.startOffset,
+    values: Float64Array.from(strain.samples, (sample) => sample * strain.scale),
   };
 }
 

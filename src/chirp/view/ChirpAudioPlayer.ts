@@ -9,7 +9,7 @@
 import type { TReadOnlyProperty } from "scenerystack/axon";
 import type { Node } from "scenerystack/scenery";
 import { SoundGenerator, soundManager } from "scenerystack/tambo";
-import type { DetectorStrain } from "../../common/data/dataTypes.js";
+import { decodeStrain } from "../../common/data/eventLibrary.js";
 import { CHIRP_AUDIO_FADE_S, CHIRP_AUDIO_PITCH_FACTOR } from "../../GravitationalWavesConstants.js";
 import type { ChirpModel } from "../model/ChirpModel.js";
 
@@ -110,19 +110,11 @@ export class ChirpAudioPlayer extends SoundGenerator {
   private samplesForPlayback(): { samples: Float64Array; sampleRate: number } {
     const event = this.model.loadedEventProperty.value;
     if (event?.id === this.model.sourceProperty.value) {
-      return { samples: decodeStrain(event.H1), sampleRate: event.H1.sampleRate };
+      return { samples: decodeStrain(event.H1).values, sampleRate: event.H1.sampleRate };
     }
     return {
       samples: this.model.whitenedSignalProperty.value,
       sampleRate: this.model.waveformProperty.value.sampleRate,
     };
   }
-}
-
-function decodeStrain(strain: DetectorStrain): Float64Array {
-  const out = new Float64Array(strain.samples.length);
-  for (let i = 0; i < strain.samples.length; i++) {
-    out[i] = (strain.samples[i] ?? 0) * strain.scale;
-  }
-  return out;
 }

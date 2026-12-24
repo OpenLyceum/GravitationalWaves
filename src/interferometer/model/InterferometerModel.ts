@@ -28,6 +28,7 @@ import {
   BLIND_SPOT_PHI_DEG,
   BLIND_SPOT_THETA_DEG,
   INTERFEROMETER_EXAGGERATION,
+  INTERFEROMETER_PHASE_EXAGGERATION,
   INTERFEROMETER_STRAIN_AMPLITUDE,
   INTERFEROMETER_WAVE_FREQUENCY,
   LASER_POWER_DEFAULT,
@@ -85,6 +86,11 @@ export class InterferometerModel implements TModel {
   public readonly deltaPhiAmplitudeProperty: TReadOnlyProperty<number>;
   public readonly outputPowerProperty: TReadOnlyProperty<number>;
   public readonly powerRatioProperty: TReadOnlyProperty<number>;
+  /**
+   * Brightness (0–1) of the drawn output beam: a half-bright fringe whose phase is
+   * exaggerated so it visibly follows the wave. Display only; readouts stay real.
+   */
+  public readonly displayedOutputProperty: TReadOnlyProperty<number>;
   /** Instantaneous (P_out − P_DC) / P_in about the fringe operating point. */
   public readonly deltaPowerRatioProperty: TReadOnlyProperty<number>;
   public readonly isBlindSpotProperty: TReadOnlyProperty<boolean>;
@@ -173,6 +179,11 @@ export class InterferometerModel implements TModel {
     this.powerRatioProperty = new DerivedProperty([this.outputPowerProperty, this.laserPowerProperty], (Pout, Pin) =>
       Pin > 0 ? Pout / Pin : 0,
     );
+    this.displayedOutputProperty = new DerivedProperty([this.deltaPhiProperty], (deltaPhi) => {
+      // Stop at the bright and dark fringes: past them the brightness would reverse.
+      const phase = deltaPhi * INTERFEROMETER_PHASE_EXAGGERATION;
+      return 0.5 * (1 + Math.sin(Math.max(-Math.PI / 2, Math.min(Math.PI / 2, phase))));
+    });
     const dcPowerRatio = (() => {
       const s = Math.sin(0.5 * DC_OFFSET_PHASE);
       return s * s;
@@ -222,6 +233,7 @@ export class InterferometerModel implements TModel {
       this.deltaPhiAmplitudeProperty,
       this.outputPowerProperty,
       this.powerRatioProperty,
+      this.displayedOutputProperty,
       this.deltaPowerRatioProperty,
       this.isBlindSpotProperty,
     ];
@@ -293,8 +305,11 @@ export class InterferometerModel implements TModel {
     return { f, seismic, thermal, shot, total };
   }
 
-  /** Frequency and ASD at the minimum of the enabled total curve. */
-  public bestSensitivity(): { readonly frequency: number; readonly asd: number } {
+  /** Frequency and ASD at the minimum of the enabled total curve; null when no noise source is on. */
+  public bestSensitivity(): { readonly frequency: number; readonly asd: number } | null {
+    if (!(this.seismicEnabledProperty.value || this.thermalEnabledProperty.value || this.shotEnabledProperty.value)) {
+      return null;
+    }
     const { f, total } = this.noiseCurves();
     let bestI = 0;
     let best = Number.POSITIVE_INFINITY;

@@ -198,7 +198,8 @@ export class SensitivityChartNode extends Node {
         ? shapeFrom(transform, logPoints(curves.f, curves.thermal))
         : null;
       shotPlot.shape = model.shotEnabledProperty.value ? shapeFrom(transform, logPoints(curves.f, curves.shot)) : null;
-      totalPlot.shape = shapeFrom(transform, logPoints(curves.f, curves.total));
+      const best = model.bestSensitivity();
+      totalPlot.shape = best ? shapeFrom(transform, logPoints(curves.f, curves.total)) : null;
 
       ligoPlot.visible = model.showRealCurveProperty.value;
       legend.setLigoVisible(model.showRealCurveProperty.value);
@@ -206,7 +207,12 @@ export class SensitivityChartNode extends Node {
         ligoPlot.shape = shapeFrom(transform, logPoints(model.ligoAsd.f, model.ligoAsd.asd));
       }
 
-      const best = model.bestSensitivity();
+      band.visible = best !== null;
+      bandLabel.visible = best !== null;
+      if (!best) {
+        bestText.string = strings.noNoiseSourceStringProperty.value;
+        return;
+      }
       const logF = Math.log10(best.frequency);
       const x = transform.modelToViewX(logF);
       band.rectX = x - 18;
@@ -233,6 +239,7 @@ export class SensitivityChartNode extends Node {
         model.shotEnabledProperty,
         model.showRealCurveProperty,
         strings.bestSensitivityStringProperty,
+        strings.noNoiseSourceStringProperty,
       ],
       redraw,
     );

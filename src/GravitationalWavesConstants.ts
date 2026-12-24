@@ -168,6 +168,12 @@ export const INTERFEROMETER_WAVE_FREQUENCY = 0.5;
  */
 export const INTERFEROMETER_EXAGGERATION = 5e19;
 
+/**
+ * Visual exaggeration applied only to the drawn output beam: Δφ is multiplied by this
+ * factor so the brightness change is visible (≈ ±0.7 rad for a 4 km arm with cavities).
+ */
+export const INTERFEROMETER_PHASE_EXAGGERATION = 5e7;
+
 /** |F₊| and |F×| below this flag a blind spot. */
 export const BLIND_SPOT_ANTENNA_THRESHOLD = 1e-3;
 
@@ -243,7 +249,7 @@ export const CHIRP_NOISE_SEED_DEFAULT = 1;
 export const CHIRP_SNR_SCAN_MIN_MC = 0.8;
 export const CHIRP_SNR_SCAN_MAX_MC = 140;
 
-/** Log-spaced SNR-scan template count. */
+/** Log-spaced templates in the first pass of the SNR scan; later passes refine around the best one. */
 export const CHIRP_SNR_SCAN_TEMPLATES = 120;
 
 /** Spectrogram frequency axis (Hz). */
@@ -258,6 +264,12 @@ export const CHIRP_SPECTROGRAM_DYNAMIC_RANGE_DB = 40;
 
 /** Hann-window hop as a fraction of the FFT length (87.5 % overlap ⇒ hop = 0.125). */
 export const CHIRP_SPECTROGRAM_HOP_FRACTION = 0.125;
+
+/**
+ * Largest time shift tried when the model is fitted to real event data (s). Catalog times
+ * are rounded to 0.1 s and the model's t = 0 is its ISCO cut, a little before the merger.
+ */
+export const CHIRP_EVENT_FIT_MAX_SHIFT_S = 0.06;
 
 /** Detection threshold on recovered SNR. */
 export const CHIRP_DETECTION_SNR = 8;

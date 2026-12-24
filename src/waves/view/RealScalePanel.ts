@@ -4,6 +4,7 @@
  * Real-strain log slider, baseline radio, and ΔL comparison readout.
  */
 import { DerivedProperty, type TReadOnlyProperty } from "scenerystack/axon";
+import { localeProperty } from "scenerystack/joist";
 import { StringUtils } from "scenerystack/phetcommon";
 import { RichText, Text, VBox } from "scenerystack/scenery";
 import { NumberControl } from "scenerystack/scenery-phet";
@@ -107,18 +108,19 @@ export class RealScalePanel extends GravitationalWavesPanel {
         strings.compareAtomStringProperty,
         strings.compareSmallerThanAtomStringProperty,
         strings.compareSmallerThanProtonStringProperty,
+        localeProperty,
       ],
-      (deltaL, atom, smallerAtom, smallerProton) => {
+      (deltaL, atom, smallerAtom, smallerProton, locale) => {
         const mag = Math.abs(deltaL);
         if (mag >= ATOM_SIZE_M) {
           return atom;
         }
         if (mag >= PROTON_SIZE_M) {
           const factor = ATOM_SIZE_M / Math.max(mag, Number.MIN_VALUE);
-          return StringUtils.fillIn(smallerAtom, { factor: formatComparisonFactor(factor) });
+          return StringUtils.fillIn(smallerAtom, { factor: formatComparisonFactor(factor, locale) });
         }
         const factor = PROTON_SIZE_M / Math.max(mag, Number.MIN_VALUE);
-        return StringUtils.fillIn(smallerProton, { factor: formatComparisonFactor(factor) });
+        return StringUtils.fillIn(smallerProton, { factor: formatComparisonFactor(factor, locale) });
       },
     );
 

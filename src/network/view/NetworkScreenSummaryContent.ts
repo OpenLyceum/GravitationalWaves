@@ -30,13 +30,14 @@ export class NetworkScreenSummaryContent extends ScreenSummaryContent {
         model.skyMapProperty,
         model.sourcePositionProperty,
         model.truthKnownProperty,
+        model.showTruthProperty,
         a11y.currentDetailsStringProperty,
         a11y.insideRegionStringProperty,
         a11y.outsideRegionStringProperty,
         a11y.unknownRegionStringProperty,
         a11y.noDelaysStringProperty,
       ],
-      (readings, pairs, map, source, truthKnown, pattern, inside, outside, unknown, noDelays) => {
+      (readings, pairs, map, source, truthKnown, showTruth, pattern, inside, outside, unknown, noDelays) => {
         const detectors = readings.length > 0 ? readings.map((r) => r.id).join(", ") : "—";
         const delays =
           pairs.length > 0
@@ -49,7 +50,7 @@ export class NetworkScreenSummaryContent extends ScreenSummaryContent {
                 .join("; ")
             : noDelays;
         let insideText = unknown;
-        if (truthKnown && map.density.length === SKY_GRID_WIDTH * SKY_GRID_HEIGHT && map.threshold90 > 0) {
+        if (truthKnown && showTruth && map.density.length === SKY_GRID_WIDTH * SKY_GRID_HEIGHT && map.threshold90 > 0) {
           const column = Math.min(SKY_GRID_WIDTH - 1, Math.max(0, Math.floor((source.x + 180) / SKY_GRID_STEP_DEG)));
           const row = Math.min(SKY_GRID_HEIGHT - 1, Math.max(0, Math.floor((90 - source.y) / SKY_GRID_STEP_DEG)));
           const { lon, lat } = cellCentre(column, row);

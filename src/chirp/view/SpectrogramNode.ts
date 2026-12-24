@@ -4,7 +4,7 @@
  * Time–frequency image of whitened data with an optional model f(t) track.
  * Log-frequency interpolated pixels; frequency / time tick labels; quiet→loud key.
  */
-import { Multilink, type TReadOnlyProperty } from "scenerystack/axon";
+import { DerivedProperty, Multilink, type TReadOnlyProperty } from "scenerystack/axon";
 import { roundSymmetric, toFixed } from "scenerystack/dot";
 import { Color, Image, Line, Node, Rectangle, Text } from "scenerystack/scenery";
 import { SMALL_FONT } from "../../common/view/GravitationalWavesFonts.js";
@@ -75,6 +75,10 @@ function niceTimeStep(span: number): number {
 
 export class SpectrogramNode extends Node {
   private readonly canvas: HTMLCanvasElement;
+  private readonly colorBarCanvas: HTMLCanvasElement;
+  private readonly colorBarImage: Image;
+  /** Data time minus model time (s): nonzero when real event data are shown. */
+  private modelShift = 0;
   private readonly image: Image;
   private readonly playhead: Line;
   private readonly freqTrack: Line;
@@ -110,7 +114,11 @@ export class SpectrogramNode extends Node {
       fill: GravitationalWavesColors.chartBackgroundColorProperty,
       stroke: GravitationalWavesColors.chartBorderColorProperty,
     });
-    const title = new Text(strings.spectrogramTitleStringProperty, {
+    const titleProperty = new DerivedProperty(
+      [model.eventOverlayProperty, strings.spectrogramTitleStringProperty, strings.spectrogramEventTitleStringProperty],
+      (overlay, simulatedTitle, eventTitle) => (overlay ? eventTitle : simulatedTitle),
+    );
+    const title = new Text(titleProperty, {
       font: SMALL_FONT,
       fill: GravitationalWavesColors.mutedTextColorProperty,
       left: this.plotLeft,
@@ -151,7 +159,14 @@ export class SpectrogramNode extends Node {
     this.tickLabels = new Node();
 
     const barLeft = this.plotLeft + this.plotWidth + colorBarGap;
-    const colorBar = this.buildColorBar(barLeft, this.plotTop, colorBarWidth, this.plotHeight);
+    this.colorBarCanvas = document.createElement("canvas");
+    this.colorBarCanvas.width = colorBarWidth;
+    this.colorBarCanvas.height = Math.max(1, Math.floor(this.plotHeight));
+    this.colorBarImage = new Image(this.colorBarCanvas, { left: barLeft, top: this.plotTop });
+    const colorBarBorder = new Rectangle(barLeft, this.plotTop, colorBarWidth, this.plotHeight, {
+      stroke: GravitationalWavesColors.chartBorderColorProperty,
+      lineWidth: 1,
+    });
     const keyLabel = new Text(strings.spectrogramKeyStringProperty, {
       font: SMALL_FONT,
       fill: GravitationalWavesColors.mutedTextColorProperty,
@@ -169,13 +184,15 @@ export class SpectrogramNode extends Node {
       this.playhead,
       this.freqTrack,
       this.tickLabels,
-      colorBar,
+      this.colorBarImage,
+      colorBarBorder,
       keyLabel,
     ];
 
     const multilink = Multilink.multilink(
       [
         model.dataProperty,
+        model.eventOverlayProperty,
         model.showFrequencyTrackProperty,
         GravitationalWavesColors.spectrogramLowColorProperty,
         GravitationalWavesColors.spectrogramMidColorProperty,
@@ -183,10 +200,19 @@ export class SpectrogramNode extends Node {
       ],
       () => this.redraw(model),
     );
+    const colorBarLink = Multilink.multilink(
+      [
+        GravitationalWavesColors.spectrogramLowColorProperty,
+        GravitationalWavesColors.spectrogramMidColorProperty,
+        GravitationalWavesColors.spectrogramHighColorProperty,
+      ],
+      () => this.paintColorBar(),
+    );
     const onPlayhead = (time: number) => this.updatePlayhead(time);
     model.playheadProperty.lazyLink(onPlayhead);
     this.disposeNode = () => {
       multilink.dispose();
+      colorBarLink.dispose();
       model.playheadProperty.unlink(onPlayhead);
       const children = this.children.slice();
       for (const child of children) {
@@ -194,6 +220,7 @@ export class SpectrogramNode extends Node {
           child.disposeSubtree();
         }
       }
+      titleProperty.dispose();
     };
   }
 
@@ -202,56 +229,55 @@ export class SpectrogramNode extends Node {
     super.dispose();
   }
 
-  private buildColorBar(left: number, top: number, w: number, h: number): Node {
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, w);
-    canvas.height = Math.max(1, h);
-    const ctx = canvas.getContext("2d");
-    if (ctx) {
-      const low = parseColor(GravitationalWavesColors.spectrogramLowColorProperty);
-      const mid = parseColor(GravitationalWavesColors.spectrogramMidColorProperty);
-      const high = parseColor(GravitationalWavesColors.spectrogramHighColorProperty);
-      const img = ctx.createImageData(canvas.width, canvas.height);
-      for (let y = 0; y < canvas.height; y++) {
-        const level = 1 - (y + 0.5) / canvas.height;
-        const c = mapColor(level, low, mid, high);
-        for (let x = 0; x < canvas.width; x++) {
-          const idx = (y * canvas.width + x) * 4;
-          img.data[idx] = c.r;
-          img.data[idx + 1] = c.g;
-          img.data[idx + 2] = c.b;
-          img.data[idx + 3] = 255;
-        }
-      }
-      ctx.putImageData(img, 0, 0);
+  private paintColorBar(): void {
+    const { width, height } = this.colorBarCanvas;
+    const ctx = this.colorBarCanvas.getContext("2d");
+    if (!ctx) {
+      return;
     }
-    const image = new Image(canvas, { left, top });
-    const border = new Rectangle(left, top, w, h, {
-      stroke: GravitationalWavesColors.chartBorderColorProperty,
-      lineWidth: 1,
-    });
-    return new Node({ children: [image, border] });
+    const low = parseColor(GravitationalWavesColors.spectrogramLowColorProperty);
+    const mid = parseColor(GravitationalWavesColors.spectrogramMidColorProperty);
+    const high = parseColor(GravitationalWavesColors.spectrogramHighColorProperty);
+    const img = ctx.createImageData(width, height);
+    for (let y = 0; y < height; y++) {
+      const c = mapColor(1 - (y + 0.5) / height, low, mid, high);
+      for (let x = 0; x < width; x++) {
+        const idx = (y * width + x) * 4;
+        img.data[idx] = c.r;
+        img.data[idx + 1] = c.g;
+        img.data[idx + 2] = c.b;
+        img.data[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    this.colorBarImage.invalidateImage();
   }
 
+  /** Real Hanford data when an event is loaded, otherwise the simulated detector output. */
   private redraw(model: ChirpModel): void {
     const waveform = model.waveformProperty.value;
-    const t0 = waveform.t[0] ?? 0;
-    const t1 = waveform.t[waveform.t.length - 1] ?? 0.1;
-    this.tMin = t0;
-    this.tMax = t1 > t0 ? t1 : t0 + 1e-3;
+    const event = model.eventOverlayProperty.value?.H1 ?? null;
+    const { sampleRate, startTime, values } = event?.data ?? {
+      sampleRate: waveform.sampleRate,
+      startTime: waveform.t[0] ?? 0,
+      values: model.dataProperty.value,
+    };
+    this.modelShift = event?.fit.timeShift ?? 0;
+    this.tMin = startTime;
+    this.tMax = startTime + Math.max(1e-3, (values.length - 1) / sampleRate);
 
     const ctx = this.canvas.getContext("2d");
     if (!ctx) {
       return;
     }
 
-    const spec = computeSpectrogram(model.dataProperty.value, waveform.sampleRate, {
-      fftSize: (CHIRP_SPECTROGRAM_FFT * waveform.sampleRate) / CHIRP_SAMPLE_RATE,
+    const spec = computeSpectrogram(values, sampleRate, {
+      fftSize: (CHIRP_SPECTROGRAM_FFT * sampleRate) / CHIRP_SAMPLE_RATE,
       hopFraction: CHIRP_SPECTROGRAM_HOP_FRACTION,
       fMin: CHIRP_SPECTROGRAM_F_MIN,
       fMax: CHIRP_SPECTROGRAM_F_MAX,
       nFreq: 96,
-      t0,
+      t0: startTime,
     });
     this.paintPower(ctx, spec);
     this.updatePlayhead(model.playheadProperty.value);
@@ -260,7 +286,8 @@ export class SpectrogramNode extends Node {
       this.paintFrequencyTrack(ctx, waveform.t, waveform.f);
     }
     this.rebuildTicks();
-    this.image.image = this.canvas;
+    // Same canvas, new pixels: assigning it again would be ignored.
+    this.image.invalidateImage();
   }
 
   private paintPower(ctx: CanvasRenderingContext2D, spec: ReturnType<typeof computeSpectrogram>): void {
@@ -365,7 +392,8 @@ export class SpectrogramNode extends Node {
     }
   }
 
-  private updatePlayhead(playheadT: number): void {
+  private updatePlayhead(modelTime: number): void {
+    const playheadT = modelTime + this.modelShift;
     if (playheadT >= this.tMin && playheadT <= this.tMax) {
       const x = ((playheadT - this.tMin) / (this.tMax - this.tMin)) * this.plotWidth;
       this.playhead.x1 = x;
@@ -387,7 +415,7 @@ export class SpectrogramNode extends Node {
     const logMin = Math.log(CHIRP_SPECTROGRAM_F_MIN);
     const logMaxF = Math.log(CHIRP_SPECTROGRAM_F_MAX);
     for (let i = 0; i < tArr.length; i += step) {
-      const t = tArr[i] ?? 0;
+      const t = (tArr[i] ?? 0) + this.modelShift;
       const f = fArr[i] ?? 0;
       if (!(f > 0) || t < this.tMin || t > this.tMax) {
         continue;

@@ -51,10 +51,11 @@ The wave travels along \(+z\) (out of the screen). A free test mass at rest posi
 \delta y &= \tfrac12\left(h_\times\,x - h_+\,y\right),
 \end{aligned}
 \qquad
-h_+(t) = h_0\cos(2\pi f t),\quad h_\times(t) = h_0\cos(2\pi f t)
+h_+(t) = h_0\cos\varphi,\quad h_\times(t) = h_0\cos\varphi,\quad \dot\varphi = 2\pi f
 \]
 
-with only one polarization active at a time (the other is zero). The + pattern stretches
+with only one polarization active at a time (the other is zero). The phase \(\varphi\) is
+accumulated step by step, so changing \(f\) changes the pace without making the wave jump. The + pattern stretches
 along \(x\) while squeezing along \(y\); the × pattern is the same rotated by 45°.
 
 Two masses a distance \(L\) apart along \(x\) change their separation by
@@ -113,8 +114,11 @@ P_\text{out} = P_\text{in}\,\sin^2\!\left(\frac{\Delta\varphi + \varphi_0}{2}\ri
 \]
 
 with a small fixed offset \(\varphi_0\) (DC readout) so the output responds linearly.
-For display, \(\Delta L\) is multiplied by a visual exaggeration factor so the fringe
-moves visibly; the readouts always report the real values.
+Neither change is visible at true scale, so the drawing exaggerates both: \(\Delta L\) is
+multiplied by a visual factor for the mirror positions, and \(\Delta\varphi\) by
+\(5\times10^7\) for the brightness of the output beam, drawn as
+\(\tfrac12(1+\sin\Delta\varphi_\text{vis})\) about a half-bright fringe. The screen labels this
+as exaggerated; the readouts and the power chart always report the real values.
 
 ### Noise and sensitivity
 
@@ -135,10 +139,13 @@ with reference values \(L_0 = 4\) km, \(N_0 = 300\), \(P_0\) = the default laser
 (normalized to 1). Seismic and thermal noise are *displacement* noise, so their strain
 falls as \(1/L\) but is not helped by Fabry–Pérot cavities or laser power. Shot noise is
 photon-counting noise, so it falls as \(1/(LN\sqrt{P})\). Each term can be toggled.
-The default total has its minimum ≈ \(4\times10^{-24}\) near 150 Hz.
+The default total has its minimum ≈ \(4\times10^{-24}\) near 120 Hz. With every
+term switched off there is no curve and no best sensitivity.
 
 A real curve is overlaid for comparison: the LIGO Hanford ASD measured from the
-32 s of GWOSC data around GW150914 (see Data provenance).
+32 s of GWOSC data around GW150914 (see Data provenance). It stops at 1.6 kHz: above that the
+4 kHz GWOSC files are low-pass filtered, so the measured noise falls for reasons unrelated to the
+detector.
 
 | Quantity | Symbol | Units | Range |
 |---|---|---|---|
@@ -235,6 +242,10 @@ Using the stationary-phase Fourier amplitude of the inspiral,
 with \(f_\text{low} = 20\) Hz, evaluated numerically on a log grid. The 2/5 orientation factor multiplies \(\rho_\text{opt}\). A detection needs
 \(\rho \gtrsim 8\).
 
+This SNR counts the inspiral only. When \(f_\text{ISCO} \le 20\) Hz (total detector-frame mass
+above about 220 \(M_\odot\), as for GW190521) no inspiral is in band, so the sim shows no SNR and
+says “Merger only” instead of reporting a misleading zero.
+
 ### Matched filtering
 
 The student chooses template masses \((m_1', m_2')\). The match between template and
@@ -253,14 +264,23 @@ e^{\,i[\Psi(f;\mathcal M) - \Psi(f;\mathcal M') + 2\pi f\Delta t]}\,df\right|}
 \int_{f_\text{low}}^{f'_\text{ISCO}} \frac{f^{-7/3}}{h_n^2}\,df}},
 \]
 
-taken over \(\Delta t\in[-0.2, 0.2]\) s in 0.5 ms steps (the absolute value maximizes over
-phase). The overlap runs only where both waveforms exist, while each waveform is
+(the absolute value maximizes over phase). The phase difference is
+\(\Delta\Psi = \kappa f^{-5/3}\), so an offset \(\Delta t\) lines the two waveforms up at the
+frequency where \(2\pi\Delta t = \tfrac53\kappa f^{-8/3}\). The search runs over that frequency,
+which covers every useful offset: many seconds for neutron stars. The integral treats the
+weight and phase as straight lines between frequency nodes and integrates each segment
+exactly, with enough nodes to keep the phase within 0.1 rad, so it stays accurate when the
+phase turns through thousands of radians. The overlap runs only where both waveforms exist, while each waveform is
 normalized over its own band, so a heavy template that ends at a low ISCO frequency
 cannot match a lighter signal by ignoring its late inspiral. Templates are equal-mass in
 the scan. The *recovered SNR*
 is \(\rho = \rho_\text{opt}\times\text{match}\). A best-fit button scans a grid of
-template chirp masses and shows the SNR-vs-\(\mathcal M'\) curve: the peak lands on the
-true chirp mass. Editing the signal masses or distance clears the previous scan.
+template chirp masses and shows the SNR-vs-\(\mathcal M'\) curve. A first pass of 120
+log-spaced templates covers 0.8–140 \(M_\odot\); further passes add templates around the best one
+until neighbours are nearly indistinguishable, because the peak for a neutron-star binary is
+only about 0.1 % wide. The peak lands on the true chirp mass. (The exception is a very unequal
+heavy binary, such as 160 + 2 \(M_\odot\): its inspiral ends far below that of any equal-mass
+template with the same chirp mass, so a heavier template can score higher.) Editing the signal masses or distance clears the previous scan.
 At leading order only \(\mathcal M\) is measurable from the phase;
 individual masses are not, which the sim states.
 
@@ -294,7 +314,7 @@ Positions and arm directions from LALSuite (`LALDetectors.h`) on a spherical Ear
 | LIGO Hanford (H1) | 46.455° N | 119.408° W | 324.0°, 234.0° |
 | LIGO Livingston (L1) | 30.563° N | 90.774° W | 252.3°, 162.3° |
 | Virgo (V1) | 43.632° N | 10.505° E | 19.4°, 289.4° |
-| KAGRA (K1) | 36.412° N | 137.306° E | 60.4°, 150.4° |
+| KAGRA (K1) | 36.412° N | 137.306° E | 60.4°, 330.4° |
 
 ### Arrival times
 
@@ -419,9 +439,21 @@ the Virgo Collaboration and the KAGRA Collaboration. `npm run build-data` downlo
 | GW200129_065458 | 34.5, 29.0 | 890 | 0.18 | 26.8 | GWTC-3 |
 
 The model overlay uses detector-frame masses \(m(1+z)\) — the redshift stretches the
-signal, so GW190521 shows almost only its merger and ringdown. Model and data are each
-normalized to their peak for the overlay; the sim compares *shape* (frequency sweep and
-duration), not amplitude.
+signal, so GW190521 shows almost only its merger and ringdown.
+
+**Model overlay on real events.** Catalog times are rounded to 0.1 s and the model's
+\(t = 0\) is its ISCO cut, so the raw model does not line up with the data. When an event
+loads, the model is whitened with the toy ASD, limited to the data's 30–350 Hz band, and fitted
+to each detector separately: the time shift (within ±60 ms) and phase that give the largest
+matched-filter output are used. The phase takes care of the sign, since Hanford and Livingston
+record nearly inverted copies. Model and data are then each normalized to their peak; the sim
+compares *shape* (frequency sweep and duration), not amplitude. The best correlations are modest
+(about 0.3–0.5 for the three mid-mass black-hole events), as expected from a leading-order model
+and noisy data; the fit to GW170817 is uncertain because the signal is weak in a 1.5 s window.
+
+With an event selected, the strain plot and the spectrogram show the GWOSC data. The detector
+output \(d(t)\) below stays simulated, and is labelled so: it is what the template, the
+hidden signal and the SNR readouts refer to.
 
 ## Simplifications
 

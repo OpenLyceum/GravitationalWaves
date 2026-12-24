@@ -35,4 +35,17 @@ describe("WavesModel", () => {
     expect(model.deltaLProperty.value).toBeCloseTo(4e-18, 30);
     model.dispose();
   });
+
+  it("changing the frequency does not make the wave jump", () => {
+    const model = new WavesModel();
+    for (let i = 0; i < 600; i++) {
+      model.step(1 / 60);
+    }
+    const before = model.hPlusProperty.value;
+    model.frequencyProperty.value = 0.55;
+    expect(model.hPlusProperty.value).toBe(before);
+    model.step(1 / 60);
+    expect(Math.abs(model.hPlusProperty.value - before)).toBeLessThan(0.02);
+    model.dispose();
+  });
 });
